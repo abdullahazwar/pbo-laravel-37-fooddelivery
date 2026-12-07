@@ -1,58 +1,131 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# AntarRasa - Aplikasi Web Food Delivery (Laravel & PBO)
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+**AntarRasa** adalah aplikasi web pesan-antar makanan (*food delivery*) berbasis **Laravel** yang menghubungkan empat peran pengguna (**Pelanggan**, **Mitra Restoran**, **Kurir**, dan **Admin**) dalam satu alur transaksi terpadu dengan arsitektur **Pemrograman Berorientasi Objek (PBO)** yang bersih, *state machine* pesanan yang terkontrol, serta keamanan pembayaran berbasis **HMAC-SHA256**.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Fitur Utama (Sesuai PRD)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+1. **Katalog & Restoran (Merchant):** Pencarian *live* restoran dan menu, filter kategori/ongkir/rating/status buka, pembaruan lokasi pengguna, serta validasi status toko (`is_open`, `is_verified`, dan jam operasional) sebelum pemesanan.
+2. **Manajemen Menu:** CRUD menu lengkap oleh Mitra Restoran (tambah, edit, toggle stok `is_available`, hapus) dengan validasi kategori dan unggah foto maupun URL aman (`http`/`https`).
+3. **Keranjang & Pesanan (Order):** Keranjang berbasis sesi per satu restoran, sinkronisasi harga langsung dari database, batas kuantitas per item, serta kalkulasi total otomatis (`subtotal + ongkir jarak Haversine + biaya layanan`).
+4. **Kurir & Dispatch:** Toggle status `Online`/`Offline`, klaim pesanan secara atomik dengan penguncian database agar bebas *race condition*, pembatasan tugas aktif kurir, dan pembaruan progres pengantaran lengkap dengan rute penjemputan/pengantaran.
+5. **State Machine Pesanan:** Validasi transisi status berurutan melalui `OrderStateMachine`:
+   `pending_payment -> waiting_merchant -> preparing -> driver_assigned -> on_delivery -> completed` (serta pembatalan terkontrol ke `cancelled` hanya pada status yang diizinkan).
+6. **Pembayaran (COD vs Payment Gateway):** Dukungan **Bayar di Tempat (COD)** dengan batas transaksi Rp 150.000 (lunas otomatis saat pengantaran selesai) serta **Payment Gateway** (QRIS, VA BCA, GoPay, OVO/DANA/ShopeePay) dengan verifikasi *webhook* HMAC-SHA256 dan status *refund* otomatis bila pesanan dibatalkan setelah lunas.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+---
 
-## Learning Laravel
+## Tangkapan Layar & Penjelasan Alur Aplikasi
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+Berikut adalah dokumentasi visual alur utama aplikasi secara berurutan dari sisi Pelanggan hingga Admin (*End-to-End User Flow*):
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+### 1. Halaman Depan / Katalog Restoran
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+![Halaman Depan dan Katalog Restoran](docs/screenshots/01-home-catalog.png)
 
-## Agentic Development
+- **Fungsi Utama Halaman:** Pelanggan dapat menelusuri katalog restoran terverifikasi, menyaring berdasarkan kategori/rating/ongkir/status buka, mengubah alamat pengiriman (*geolocation* atau manual), serta memantau pesanan aktif langsung dari banner pelacakan.
+- **Alur Logika & Keterkaitan Backend/PBO:** `HomeController@index` dan `HomeController@restaurants` hanya menampilkan restoran dengan `is_verified = true`, lalu menghitung jarak via `Restaurant::distanceKmFrom()` dan estimasi ongkir melalui `Restaurant::estimateDeliveryFee()` yang didelegasikan ke `DeliveryFeeCalculatorInterface` (`DistanceBasedFeeCalculator`) menggunakan konfigurasi terpusat pada `config/delivery.php`.
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+### 2. Detail Menu & Keranjang Belanja
+
+![Detail Menu dan Keranjang Belanja](docs/screenshots/02-restaurant-menu-cart.png)
+
+- **Fungsi Utama Halaman:** Menampilkan profil lengkap restoran (jam buka, rating, jarak, estimasi waktu, ongkir), daftar menu per kategori beserta status stok, serta laci keranjang (*cart drawer*) interaktif untuk menambah, mengubah kuantitas, atau menghapus item sebelum checkout.
+- **Alur Logika & Keterkaitan Backend/PBO:** `RestaurantController@show` memuat etalase restoran terverifikasi, sementara `CartController@add` memvalidasi `Menu::is_available` dan `Restaurant::isAcceptingOrders()`. Setiap kali payload keranjang dimuat lewat `CartController@show` atau `update()`, harga dan nama item disinkronkan ulang langsung dari database dengan batas maksimal kuantitas (`config('delivery.max_item_quantity')`) dan `OrderService::getServiceFee()`.
+
+### 3. Checkout & Pembayaran (COD / Payment Gateway)
+
+![Checkout dan Pilihan Pembayaran](docs/screenshots/03-checkout-payment.png)
+
+- **Fungsi Utama Halaman:** Pelanggan mengonfirmasi alamat lengkap pengantaran, nomor HP penerima, catatan restoran/kurir, meninjau ringkasan biaya, dan memilih metode pembayaran (**QRIS**, **Virtual Account BCA**, **GoPay**, **OVO/DANA/ShopeePay**, atau **COD**).
+- **Alur Logika & Keterkaitan Backend/PBO:** Rute `GET /checkout` dan `POST /orders` dilindungi RBAC `role:customer` serta *rate limiter*. `OrderService::createOrderFromCart()` mengunci baris menu (`lockForUpdate()`), menghitung ulang seluruh harga dari DB, memvalidasi radius maksimal layanan (15 km) melalui `DistanceBasedFeeCalculator::calculate()`, lalu memanfaatkan polimorfisme `PaymentMethodFactory::make()` (`CashOnDeliveryPayment` vs `PaymentGatewayPayment`) untuk memvalidasi batas COD Rp 150.000 dan menentukan status awal pesanan (`waiting_merchant` atau `pending_payment`). Verifikasi pembayaran non-tunai diproses melalui *webhook* bertanda tangan HMAC-SHA256 (`OrderController@webhook`).
+
+### 4. Dasbor Mitra Restoran (Manajemen Menu & Pesanan Masuk)
+
+![Dasbor Mitra Restoran](docs/screenshots/04-merchant-dashboard.png)
+
+- **Fungsi Utama Halaman:** Mitra restoran mengelola status buka/tutup toko, memperbarui profil dan jam operasional, menambah/mengedit/menghapus menu serta mengatur ketersediaan stok, dan menerima atau menolak pesanan masuk dengan alasan penolakan.
+- **Alur Logika & Keterkaitan Backend/PBO:** Dilindungi middleware `role:merchant` di `Merchant\DashboardController`. Validasi form profil dan menu menggunakan `Rule::in()` terhadap daftar kategori resmi serta skema URL aman (`url:http,https`). Aksi terima/tolak pesanan memanggil `OrderService::merchantAccept()` dan `OrderService::merchantReject()` yang menjaga transisi status lewat `OrderStateMachine::assertTransition()` serta memicu *polymorphic refund* pada `PaymentGatewayPayment::onOrderCancelled()` jika pesanan non-tunai sudah lunas.
+
+### 5. Dasbor Kurir (Klaim & Status Pengantaran)
+
+![Dasbor Kurir](docs/screenshots/05-courier-dashboard.png)
+
+- **Fungsi Utama Halaman:** Kurir dapat mengubah status `Online`/`Offline`, memantau daftar pesanan berstatus `preparing` yang siap dijemput, mengklaim tugas pengantaran, menavigasi rute jemput dan antar, serta menyelesaikan pengantaran dan melihat akumulasi pendapatan ongkir.
+- **Alur Logika & Keterkaitan Backend/PBO:** Dilindungi middleware `role:courier` di `Courier\DashboardController`. `OrderService::courierClaim()` mewajibkan status `is_verified` dan `is_online`, membatasi jumlah pesanan aktif kurir (`lockForUpdate()`), dan menjalankan *atomic update* (`whereNull('courier_id')->where('status', Order::STATUS_PREPARING)->update(...)`) untuk mencegah dua kurir mengklaim pesanan yang sama. Saat status berlanjut ke `completed` lewat `courierAdvanceStatus()`, `CashOnDeliveryPayment::onOrderCompleted()` otomatis menandai pembayaran COD sebagai `paid`.
+
+### 6. Dasbor Admin (Verifikasi Mitra & Monitoring Transaksi)
+
+![Dasbor Admin](docs/screenshots/06-admin-dashboard.png)
+
+- **Fungsi Utama Halaman:** Admin memantau KPI transaksi sistem (total pesanan, pesanan aktif, omzet selesai, jumlah mitra & kurir), memverifikasi atau menonaktifkan akun Mitra Restoran dan Kurir, serta menangani *dispute* pembatalan pesanan aktif.
+- **Alur Logika & Keterkaitan Backend/PBO:** Dilindungi middleware `role:admin` di `Admin\DashboardController`. Penghentian paksa transaksi lewat `cancelDispute()` membungkus `OrderService::cancelOrder()` dengan blok `try-catch (OrderException)` dan dikawal oleh `OrderStateMachine` sehingga pesanan yang sudah `completed` tidak dapat dibatalkan atau di-*refund* secara ilegal.
+
+---
+
+## Pemetaan Pilar PBO (Pertemuan 1-14)
+
+| Konsep PBO | Implementasi pada Proyek | Lokasi File |
+|---|---|---|
+| **Class, Object, Property & Method** | Class domain dan service fungsional untuk state machine, kalkulator ongkir, pembayaran, dan orkestrasi order | `app/Services/OrderService.php`, `app/Domain/Order/OrderStateMachine.php`, `app/Domain/Delivery/DistanceBasedFeeCalculator.php`, `app/Domain/Payment/*` |
+| **Constructor (`__construct`)** | Inisialisasi state awal tarif ongkir, radius maksimal, biaya layanan, dan kode metode pembayaran | `app/Domain/Delivery/DistanceBasedFeeCalculator.php`, `app/Domain/Payment/AbstractPaymentMethod.php`, `app/Services/OrderService.php` |
+| **Encapsulation** | Properti `private` (`$baseFee`, `$perKmFee`, `$maxRadiusKm`, `$serviceFee`) dengan validasi *getter/setter* | `app/Domain/Delivery/DistanceBasedFeeCalculator.php`, `app/Services/OrderService.php` |
+| **Inheritance & Polymorphism** | `AbstractPaymentMethod` di-`extend` oleh `CashOnDeliveryPayment` dan `PaymentGatewayPayment` dengan *method overriding* (`initialOrderStatus`, `validateAmount`, `onOrderCompleted`, `onOrderCancelled`, `canBeMarkedPaidByGateway`) | `app/Domain/Payment/AbstractPaymentMethod.php`, `CashOnDeliveryPayment.php`, `PaymentGatewayPayment.php` |
+| **Abstraction & Interface** | Kontrak terpisah di `app/Interfaces/` serta class `abstract` sebagai cetak biru metode pembayaran | `app/Interfaces/PaymentMethodInterface.php`, `app/Interfaces/DeliveryFeeCalculatorInterface.php`, `app/Domain/Payment/AbstractPaymentMethod.php` |
+| **Static, Final & Trait** | Class `final` (`OrderStateMachine`, `PaymentMethodFactory`), method `static` (`canTransition`, `assertTransition`, `make`), dan `Trait` format mata uang Rupiah | `app/Domain/Order/OrderStateMachine.php`, `app/Domain/Payment/PaymentMethodFactory.php`, `app/Traits/FormatsRupiah.php` |
+| **Custom Exception Handling** | Hierarki exception bisnis di `app/Exceptions/` yang ditangani terstruktur dengan `try-catch` di controller | `app/Exceptions/OrderException.php`, `InvalidOrderTransitionException.php`, `RestaurantUnavailableException.php`, `PaymentException.php` |
+| **Relasi Database (Eloquent)** | 6 tabel domain (`users`, `restaurants`, `menus`, `orders`, `order_items`, `payments`) dengan relasi `hasOne`, `hasMany`, dan `belongsTo` | `app/Models/*.php`, `database/migrations/2026_01_01_000002_create_food_delivery_tables.php` |
+
+---
+
+## Panduan Instalasi & Pengujian
+
+### Prasyarat
+- PHP >= 8.2, Composer, Node.js & NPM
+- Database SQLite / MySQL / PostgreSQL
+
+### Langkah Instalasi
 
 ```bash
-composer require laravel/boost --dev
+# 1. Pasang dependensi backend & frontend
+composer install
+npm install && npm run build
 
-php artisan boost:install
+# 2. Salin file konfigurasi lingkungan dan generate app key
+cp .env.example .env
+php artisan key:generate
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Tambahkan konfigurasi *webhook* dan layanan pengantaran pada `.env` (sesuaikan nilai rahasia *webhook*):
 
-## Contributing
+```env
+APP_TIMEZONE=Asia/Jakarta
+PAYMENT_WEBHOOK_SECRET=whsec_ganti_dengan_secret_gateway_anda
+PAYMENT_SIMULATION=false
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Jalankan migrasi dan *seeder* data demo:
 
-## Code of Conduct
+```bash
+php artisan migrate --seed
+php artisan storage:link
+php artisan serve
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+### Akun Demo Bawaan Seeder
 
-## Security Vulnerabilities
+| Peran | Email | Kata Sandi |
+|---|---|---|
+| **Pelanggan** | `pelanggan@foodapp.test` | `password` |
+| **Mitra Restoran** | `resto@foodapp.test` | `password` |
+| **Kurir** | `kurir@foodapp.test` | `password` |
+| **Admin** | `admin@foodapp.test` | `password` |
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+### Menjalankan Pengujian Otomatis
 
-## License
+```bash
+php artisan test
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Rangkaian pengujian mencakup unit test pilar PBO & 49 pasangan transisi `OrderStateMachine` (`tests/Unit/FoodDeliveryDomainTest.php`) serta feature test *end-to-end*, RBAC, keamanan *webhook* HMAC, penguncian klaim kurir, dan validasi CRUD (`tests/Feature/FoodDeliveryTest.php`).
