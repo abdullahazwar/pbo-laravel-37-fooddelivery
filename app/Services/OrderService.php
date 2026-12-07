@@ -75,7 +75,7 @@ class OrderService
                 'valid' => false,
                 'discount' => 0,
                 'voucher' => $voucher,
-                'message' => "Voucher belum memenuhi syarat minimal belanja ".$this->formatRupiah($voucher->min_order).' atau kuota habis.',
+                'message' => 'Voucher belum memenuhi syarat minimal belanja '.$this->formatRupiah($voucher->min_order).' atau kuota habis.',
             ];
         }
 

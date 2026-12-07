@@ -27,7 +27,7 @@
             <form method="POST" action="{{ route('merchant.toggle-open') }}">
                 @csrf
                 <button type="submit"
-                        class="px-5 py-2 rounded-full font-bold text-xs sm:text-sm shadow transition {{ $restaurant->is_open ? 'bg-[#00880D] hover:bg-[#006C0A] text-white' : 'bg-[#EE2737] hover:bg-red-700 text-white' }}">
+                        class="px-5 py-2 rounded-full font-bold text-xs sm:text-sm shadow transition {{ $restaurant->is_open ? 'bg-gofood-green hover:bg-gofood-green-dark text-white' : 'bg-gofood-red hover:bg-red-700 text-white' }}">
                     {{ $restaurant->is_open ? '🟢 Status: BUKA (Klik Tutup)' : '🔴 Status: TUTUP (Klik Buka)' }}
                 </button>
             </form>
@@ -89,7 +89,7 @@
 
                     <div class="flex items-center justify-between text-xs text-slate-600">
                         <span>Escrow: <strong class="uppercase text-emerald-700">{{ $order->escrow_status }}</strong></span>
-                        <span class="text-sm font-extrabold text-[#00880D]">Bersih Resto: Rp {{ number_format(max(0, $order->subtotal - $order->merchant_commission), 0, ',', '.') }}</span>
+                        <span class="text-sm font-extrabold text-gofood-green">Bersih Resto: Rp {{ number_format(max(0, $order->subtotal - $order->merchant_commission), 0, ',', '.') }}</span>
                     </div>
 
                     <div class="pt-2 flex flex-wrap gap-2">

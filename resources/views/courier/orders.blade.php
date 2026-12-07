@@ -74,7 +74,7 @@
                             <div class="grid grid-cols-2 gap-2 pt-2">
                                 <form method="POST" action="{{ route('courier.orders.claim', $offerOrder) }}">
                                     @csrf
-                                    <button type="submit" class="w-full py-2.5 rounded-full bg-[#00880D] hover:bg-[#006C0A] text-white text-xs font-extrabold shadow">
+                                    <button type="submit" class="w-full py-2.5 rounded-full bg-gofood-green hover:bg-gofood-green-dark text-white text-xs font-extrabold shadow">
                                         ✓ Terima Order
                                     </button>
                                 </form>
@@ -199,7 +199,7 @@
                                     <input type="file" name="delivery_proof_file" accept="image/*"
                                            class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs">
                                 </div>
-                                <button type="submit" class="w-full py-3 rounded-full bg-[#00880D] hover:bg-[#006C0A] text-white text-sm font-extrabold shadow">
+                                <button type="submit" class="w-full py-3 rounded-full bg-gofood-green hover:bg-gofood-green-dark text-white text-sm font-extrabold shadow">
                                     4️⃣ Selesaikan Pengantaran + Split Settlement Otomatis (COMPLETED)
                                 </button>
                             </form>

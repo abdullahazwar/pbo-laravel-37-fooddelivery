@@ -7,12 +7,12 @@
     {{-- 1. Header Dasbor Pelanggan --}}
     <div class="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-            <span class="text-xs font-bold uppercase tracking-wide text-[#00880D]">Selamat Datang</span>
+            <span class="text-xs font-bold uppercase tracking-wide text-gofood-green">Selamat Datang</span>
             <h1 class="text-2xl font-extrabold text-slate-900 mt-0.5">{{ $user->name }}</h1>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
             <a href="{{ route('home') }}"
-               class="px-5 py-2.5 rounded-full bg-[#00880D] hover:bg-[#006C0A] text-white text-xs sm:text-sm font-extrabold shadow transition">
+               class="px-5 py-2.5 rounded-full bg-gofood-green hover:bg-gofood-green-dark text-white text-xs sm:text-sm font-extrabold shadow transition">
                 🍽️ Pesan Makanan
             </a>
             <a href="{{ route('settings.edit') }}"
@@ -27,7 +27,7 @@
         <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
             <div>
                 <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold uppercase">Saldo</span>
-                <p class="text-3xl font-extrabold text-[#00880D] mt-2">Rp {{ number_format($wallet->balance, 0, ',', '.') }}</p>
+                <p class="text-3xl font-extrabold text-gofood-green mt-2">Rp {{ number_format($wallet->balance, 0, ',', '.') }}</p>
                 <p class="text-xs text-slate-500 mt-1">Saldo siap dipakai untuk checkout instan dan menerima refund otomatis.</p>
             </div>
 
@@ -37,7 +37,7 @@
                 <div class="flex gap-2">
                     <input type="number" name="amount" min="10000" step="5000" value="100000" required
                            class="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold">
-                    <button type="submit" class="px-4 py-2 rounded-xl bg-[#00880D] hover:bg-[#006C0A] text-white text-xs font-extrabold transition">
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-gofood-green hover:bg-gofood-green-dark text-white text-xs font-extrabold transition">
                         + Top-Up
                     </button>
                 </div>
@@ -98,7 +98,7 @@
             @empty
                 <div class="bg-white rounded-xl border border-slate-200 p-6 text-sm text-slate-500 text-center space-y-2">
                     <p>Tidak ada pesanan aktif saat ini.</p>
-                    <a href="{{ route('home') }}" class="inline-block text-xs font-extrabold text-[#00880D] hover:underline">
+                    <a href="{{ route('home') }}" class="inline-block text-xs font-extrabold text-gofood-green hover:underline">
                         Mulai pesan makanan sekarang →
                     </a>
                 </div>

@@ -39,7 +39,7 @@
 
         <div class="flex flex-wrap items-center gap-2.5">
             <button type="button" @click="sendBrowserGps()"
-                    class="px-4 py-2 rounded-full border border-[#00880D] bg-[#E8F5E9] hover:bg-[#D7F0DA] text-[#00880D] text-xs font-extrabold transition">
+                    class="px-4 py-2 rounded-full border border-gofood-green bg-[#E8F5E9] hover:bg-[#D7F0DA] text-gofood-green text-xs font-extrabold transition">
                 📡 Pancarkan GPS Sekarang
             </button>
             <form method="POST" action="{{ route('courier.toggle-online') }}">
@@ -62,7 +62,7 @@
 
     {{-- 1. Saldo (Align Items Center Fill) & Withdraw --}}
     <section id="saldo" class="scroll-mt-24 bg-white rounded-2xl border border-slate-200 p-6 space-y-6">
-        <div class="w-full rounded-2xl bg-[#00880D] text-white p-6 sm:p-8 flex flex-col items-center justify-center text-center space-y-2 shadow-xs">
+        <div class="w-full rounded-2xl bg-gofood-green text-white p-6 sm:p-8 flex flex-col items-center justify-center text-center space-y-2 shadow-xs">
             <span class="px-3 py-1 rounded-full bg-white/20 text-white text-[11px] font-extrabold uppercase tracking-wide">Total Saldo Pendapatan Kurir</span>
             <p class="text-3xl sm:text-4xl font-extrabold" x-text="formatRp(walletBalance)">Rp {{ number_format($wallet->balance, 0, ',', '.') }}</p>
             <p class="text-xs text-white/90">{{ $completedOrdersCount }} pengantaran selesai (Ongkir + Tip - Komisi Driver).</p>
@@ -72,7 +72,7 @@
             @csrf
             <div class="flex items-center justify-between">
                 <p class="text-sm font-extrabold text-slate-800">Tarik Pendapatan (Withdraw)</p>
-                <a href="{{ route('settings.edit') }}" class="text-xs font-bold text-[#00880D] hover:underline">Atur Penarikan Default</a>
+                <a href="{{ route('settings.edit') }}" class="text-xs font-bold text-gofood-green hover:underline">Atur Penarikan Default</a>
             </div>
             <input type="number" name="amount" min="10000" placeholder="Nominal penarikan (min Rp 10.000)" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">

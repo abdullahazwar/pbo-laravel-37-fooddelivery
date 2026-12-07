@@ -29,13 +29,13 @@
 
         <div class="flex flex-wrap items-center gap-2.5">
             <a href="{{ route('restaurants.show', $restaurant->slug) }}" target="_blank"
-               class="px-4 py-2 rounded-full border border-[#00880D] text-[#00880D] hover:bg-[#E8F5E9] font-bold text-xs sm:text-sm transition">
+               class="px-4 py-2 rounded-full border border-gofood-green text-gofood-green hover:bg-[#E8F5E9] font-bold text-xs sm:text-sm transition">
                 Lihat Toko ↗
             </a>
             <form method="POST" action="{{ route('merchant.toggle-open') }}">
                 @csrf
                 <button type="submit"
-                        class="px-5 py-2 rounded-full font-bold text-xs sm:text-sm shadow transition {{ $restaurant->is_open ? 'bg-[#00880D] hover:bg-[#006C0A] text-white' : 'bg-[#EE2737] hover:bg-red-700 text-white' }}">
+                        class="px-5 py-2 rounded-full font-bold text-xs sm:text-sm shadow transition {{ $restaurant->is_open ? 'bg-gofood-green hover:bg-gofood-green-dark text-white' : 'bg-gofood-red hover:bg-red-700 text-white' }}">
                     {{ $restaurant->is_open ? '🟢 Status: BUKA (Klik Tutup)' : '🔴 Status: TUTUP (Klik Buka)' }}
                 </button>
             </form>
@@ -52,7 +52,7 @@
 
     {{-- 1. Saldo (Align Items Center Fill) & Tarik Dana --}}
     <section id="saldo" class="scroll-mt-24 bg-white rounded-2xl border border-slate-200 p-6 space-y-6">
-        <div class="w-full rounded-2xl bg-[#00880D] text-white p-6 sm:p-8 flex flex-col items-center justify-center text-center space-y-2 shadow-xs">
+        <div class="w-full rounded-2xl bg-gofood-green text-white p-6 sm:p-8 flex flex-col items-center justify-center text-center space-y-2 shadow-xs">
             <span class="px-3 py-1 rounded-full bg-white/20 text-white text-[11px] font-extrabold uppercase tracking-wide">Total Saldo Restoran</span>
             <p class="text-3xl sm:text-4xl font-extrabold" x-text="formatRp(walletBalance)">Rp {{ number_format($wallet->balance, 0, ',', '.') }}</p>
             <p class="text-xs text-white/90 max-w-md">Pencairan split settlement otomatis (Subtotal - Komisi Platform) masuk ke saldo ini saat pengantaran selesai.</p>
@@ -62,7 +62,7 @@
             @csrf
             <div class="flex items-center justify-between">
                 <p class="text-sm font-extrabold text-slate-800">Tarik Saldo (Withdraw)</p>
-                <a href="{{ route('settings.edit') }}" class="text-xs font-bold text-[#00880D] hover:underline">Atur Penarikan Default</a>
+                <a href="{{ route('settings.edit') }}" class="text-xs font-bold text-gofood-green hover:underline">Atur Penarikan Default</a>
             </div>
             <input type="number" name="amount" min="10000" placeholder="Nominal penarikan (min Rp 10.000)" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">

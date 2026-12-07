@@ -24,17 +24,27 @@ class WalletLedger extends Model
     public $timestamps = false;
 
     public const DIRECTION_CREDIT = 'CREDIT';
+
     public const DIRECTION_DEBIT = 'DEBIT';
 
     public const TYPE_TOPUP = 'TOPUP';
+
     public const TYPE_ESCROW_HOLD = 'ESCROW_HOLD';
+
     public const TYPE_ESCROW_RELEASE = 'ESCROW_RELEASE';
+
     public const TYPE_MERCHANT_PAYOUT = 'MERCHANT_PAYOUT';
+
     public const TYPE_COURIER_PAYOUT = 'COURIER_PAYOUT';
+
     public const TYPE_PLATFORM_COMMISSION = 'PLATFORM_COMMISSION';
+
     public const TYPE_PROMO_SUBSIDY = 'PROMO_SUBSIDY';
+
     public const TYPE_ESCROW_REFUND = 'ESCROW_REFUND';
+
     public const TYPE_DISPUTE_CLAWBACK = 'DISPUTE_CLAWBACK';
+
     public const TYPE_WITHDRAWAL = 'WITHDRAWAL';
 
     protected function casts(): array

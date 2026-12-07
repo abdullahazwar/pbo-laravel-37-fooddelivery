@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Exceptions\PaymentException;
-use App\Interfaces\WalletLedgerInterface;
 use App\Models\Dispute;
 use App\Models\Menu;
 use App\Models\Order;
@@ -16,6 +15,7 @@ use App\Services\OrderService;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class FoodDeliveryTest extends TestCase
@@ -707,7 +707,7 @@ class FoodDeliveryTest extends TestCase
             ->assertRedirect('/settings')
             ->assertSessionHas('success');
 
-        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('newpassword123', $customer->fresh()->password));
+        $this->assertTrue(Hash::check('newpassword123', $customer->fresh()->password));
 
         // Settings: update default payment method -> reflected on checkout
         $this->actingAs($customer)

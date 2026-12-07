@@ -132,7 +132,7 @@
                     <p class="text-xs text-slate-800 bg-white p-3 rounded-lg border border-slate-200">
                         <strong>Kronologi Pelapor:</strong> {{ $dispute->description }}
                         @if($dispute->evidence_photo)
-                            — <a href="{{ $dispute->evidence_photo }}" target="_blank" class="text-[#00880D] font-bold underline">Lihat Foto Bukti ↗</a>
+                            — <a href="{{ $dispute->evidence_photo }}" target="_blank" class="text-gofood-green font-bold underline">Lihat Foto Bukti ↗</a>
                         @endif
                     </p>
 
@@ -243,7 +243,7 @@
                 <input type="number" name="min_order" value="25000" required placeholder="Min. Belanja" class="rounded-xl border border-slate-300 bg-white px-3 py-2">
                 <input type="number" name="max_discount" placeholder="Maks. Diskon (opsional)" class="rounded-xl border border-slate-300 bg-white px-3 py-2">
                 <input type="number" name="quota" value="100" required placeholder="Kuota" class="rounded-xl border border-slate-300 bg-white px-3 py-2">
-                <button type="submit" class="rounded-full bg-[#00880D] hover:bg-[#006C0A] text-white font-extrabold px-4 py-2">
+                <button type="submit" class="rounded-full bg-gofood-green hover:bg-gofood-green-dark text-white font-extrabold px-4 py-2">
                     + Buat Voucher
                 </button>
             </form>

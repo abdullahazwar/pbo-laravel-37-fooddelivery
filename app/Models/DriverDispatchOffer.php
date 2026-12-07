@@ -18,8 +18,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class DriverDispatchOffer extends Model
 {
     public const STATUS_OFFERED = 'OFFERED';
+
     public const STATUS_ACCEPTED = 'ACCEPTED';
+
     public const STATUS_REJECTED = 'REJECTED';
+
     public const STATUS_EXPIRED = 'EXPIRED';
 
     protected function casts(): array

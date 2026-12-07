@@ -9,8 +9,11 @@ use InvalidArgumentException;
 class PlatformConfigService
 {
     private int $defaultMerchantCommissionPercent = 15;
+
     private int $defaultDriverCommissionPercent = 10;
+
     private int $defaultMerchantAcceptTimeoutSec = 180;
+
     private int $defaultDriverOfferTimeoutSec = 45;
 
     public function getBaseFee(): int

@@ -48,11 +48,11 @@
             }
          }"
          x-init="init()"
-         class="hidden md:block sticky top-[74px] z-30 bg-white/95 backdrop-blur-xs rounded-2xl border border-[#EAEAEA] shadow-xs overflow-hidden">
+         class="hidden md:block sticky top-18.5 z-30 bg-white/95 backdrop-blur-xs rounded-2xl border border-[#EAEAEA] shadow-xs overflow-hidden">
         <nav aria-label="Navigasi Dasbor" class="grid grid-cols-4 max-w-3xl mx-auto">
             {{-- Beranda --}}
             <a href="{{ route('home') }}"
-               class="relative flex flex-col items-center justify-center py-2.5 px-3 text-[#727272] hover:text-[#1C1C1C] transition">
+               class="relative flex flex-col items-center justify-center py-2.5 px-3 text-gofood-muted hover:text-gofood-ink transition">
                 <x-nav-icon name="home" class="w-5 h-5" />
                 <span class="text-xs font-semibold mt-1 leading-none">Beranda</span>
             </a>
@@ -61,12 +61,12 @@
                 <a href="{{ $item['url'] }}"
                    @click="handleNavClick($event, @js($item['key']), @js($item['anchor']))"
                    :class="currentKey === @js($item['key'])
-                       ? 'text-[#00880D]'
-                       : 'text-[#727272] hover:text-[#1C1C1C]'"
+                       ? 'text-gofood-green'
+                       : 'text-gofood-muted hover:text-gofood-ink'"
                    class="relative flex flex-col items-center justify-center py-2.5 px-3 transition">
                     <span x-show="currentKey === @js($item['key'])"
                           x-cloak
-                          class="absolute top-0 w-10 h-[3px] rounded-b-full bg-[#00880D]"></span>
+                          class="absolute top-0 w-10 h-0.75 rounded-b-full bg-gofood-green"></span>
                     <x-nav-icon :name="$item['icon_key']" class="w-5 h-5" />
                     <span :class="currentKey === @js($item['key']) ? 'font-extrabold' : 'font-semibold'"
                           class="text-xs mt-1 leading-none">

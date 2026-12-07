@@ -25,7 +25,7 @@
     $showCart = ! auth()->check() || auth()->user()->isCustomer();
     $showHeaderLocation = $showCart && request()->routeIs('home');
 @endphp
-<body class="bg-white text-[#1C1C1C] font-sans antialiased min-h-screen flex flex-col"
+<body class="bg-white text-gofood-ink font-sans antialiased min-h-screen flex flex-col"
       x-data="appShell({
           location: @js($sessionLocation),
           csrf: @js(csrf_token()),
@@ -42,7 +42,7 @@
 
     {{-- GoFood-style Clean White Sticky Navbar --}}
     <header class="sticky top-0 z-40 bg-white border-b border-[#EAEAEA]">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[68px] flex items-center justify-between gap-3">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-17 flex items-center justify-between gap-3">
             {{-- Left: AntarRasa Brand Logo --}}
             <a href="{{ route('home') }}" class="flex items-center shrink-0">
                 <img src="{{ asset('images/antarrasa-logo.png') }}"
@@ -55,14 +55,14 @@
                 <button type="button"
                         @click="locationModalOpen = true"
                         class="flex-1 max-w-md flex items-center gap-2.5 px-4 py-2 rounded-full bg-[#F7F7F7] hover:bg-[#EFEFEF] border border-[#E8E8E8] transition text-left min-w-0">
-                    <span class="text-[#EE2737] shrink-0">
+                    <span class="text-gofood-red shrink-0">
                         <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"/></svg>
                     </span>
                     <div class="truncate text-xs sm:text-sm">
-                        <span class="text-[#727272] hidden md:inline">Lokasimu: </span>
-                        <span class="font-bold text-[#1C1C1C]" x-text="location.address"></span>
+                        <span class="text-gofood-muted hidden md:inline">Lokasimu: </span>
+                        <span class="font-bold text-gofood-ink" x-text="location.address"></span>
                     </div>
-                    <svg class="w-4 h-4 text-[#727272] shrink-0 ml-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                    <svg class="w-4 h-4 text-gofood-muted shrink-0 ml-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                 </button>
             @endif
 
@@ -71,14 +71,14 @@
                 @if($showCart)
                     <button type="button"
                             @click="cartOpen = true"
-                            class="relative inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#E8E8E8] hover:border-[#00880D] bg-white text-[#1C1C1C] transition"
+                            class="relative inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#E8E8E8] hover:border-gofood-green bg-white text-gofood-ink transition"
                             aria-label="Keranjang Belanja">
-                        <svg class="w-5 h-5 text-[#00880D]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                        <svg class="w-5 h-5 text-gofood-green" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
                         <span class="text-xs font-bold hidden sm:inline" x-text="cart.count > 0 ? `${cart.count} item` : 'Keranjang'"></span>
                         <span x-show="cart.count > 0"
                               x-cloak
                               x-text="cart.count"
-                              class="sm:hidden absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-[#00880D] text-white text-[11px] font-bold flex items-center justify-center">
+                              class="sm:hidden absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-gofood-green text-white text-[11px] font-bold flex items-center justify-center">
                         </span>
                     </button>
                 @endif
@@ -92,18 +92,18 @@
                     @endphp
                     <div class="relative hidden md:block" x-data="{ open: false }">
                         <button type="button" @click="open = !open"
-                                class="flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-full border border-[#E8E8E8] hover:border-[#00880D] bg-white transition">
-                            <span class="w-7 h-7 rounded-full bg-[#E8F5E9] text-[#00880D] font-extrabold text-xs flex items-center justify-center uppercase">
+                                class="flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-full border border-[#E8E8E8] hover:border-gofood-green bg-white transition">
+                            <span class="w-7 h-7 rounded-full bg-[#E8F5E9] text-gofood-green font-extrabold text-xs flex items-center justify-center uppercase">
                                 {{ substr($currentUser->name, 0, 1) }}
                             </span>
-                            <span class="text-sm font-bold text-[#1C1C1C] max-w-[110px] truncate">{{ $currentUser->name }}</span>
+                            <span class="text-sm font-bold text-gofood-ink max-w-27.5 truncate">{{ $currentUser->name }}</span>
                         </button>
 
                         <div x-show="open" x-cloak @click.outside="open = false"
                              class="absolute right-0 mt-2 w-64 rounded-2xl bg-white shadow-xl border border-[#EAEAEA] overflow-hidden z-50">
                             <div class="px-4 py-3 border-b border-[#F2F2F2] bg-[#FAFAFA]">
-                                <p class="text-sm font-bold text-[#1C1C1C] truncate">{{ $currentUser->name }}</p>
-                                <p class="text-xs text-[#727272]">Peran: {{ $dropdownRoleLabel }}</p>
+                                <p class="text-sm font-bold text-gofood-ink truncate">{{ $currentUser->name }}</p>
+                                <p class="text-xs text-gofood-muted">Peran: {{ $dropdownRoleLabel }}</p>
                             </div>
                             <nav aria-label="Navigasi Profil" class="p-2 space-y-1">
                                 @foreach($dropdownMenuItems as $menuItem)
@@ -119,13 +119,13 @@
                                     @endphp
                                     <a href="{{ $menuItem['url'] }}"
                                        @click="open = false"
-                                       class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm transition {{ $isDropdownActive ? 'bg-[#00880D] text-white font-bold shadow-2xs' : 'text-[#1C1C1C] font-medium hover:bg-[#F3F4F6] hover:text-[#00880D]' }}">
+                                       class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm transition {{ $isDropdownActive ? 'bg-gofood-green text-white font-bold shadow-2xs' : 'text-gofood-ink font-medium hover:bg-[#F3F4F6] hover:text-gofood-green' }}">
                                         <span class="flex items-center gap-2.5">
-                                            <x-nav-icon :name="$menuItem['icon_key']" class="w-4 h-4 {{ $isDropdownActive ? 'text-white' : 'text-[#727272]' }}" />
+                                            <x-nav-icon :name="$menuItem['icon_key']" class="w-4 h-4 {{ $isDropdownActive ? 'text-white' : 'text-gofood-muted' }}" />
                                             <span>{{ $menuItem['label'] }}</span>
                                         </span>
                                         @if(isset($menuItem['badge']))
-                                            <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full {{ $isDropdownActive ? 'bg-white/20 text-white' : 'bg-[#E8F5E9] text-[#00880D]' }}">
+                                            <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full {{ $isDropdownActive ? 'bg-white/20 text-white' : 'bg-[#E8F5E9] text-gofood-green' }}">
                                                 {{ $menuItem['badge'] }}
                                             </span>
                                         @endif
@@ -135,7 +135,7 @@
                         </div>
                     </div>
                 @else
-                    <a href="{{ route('login') }}" class="hidden md:inline-flex px-5 py-2 rounded-full text-sm font-bold bg-[#00880D] hover:bg-[#006C0A] text-white transition">Masuk</a>
+                    <a href="{{ route('login') }}" class="hidden md:inline-flex px-5 py-2 rounded-full text-sm font-bold bg-gofood-green hover:bg-gofood-green-dark text-white transition">Masuk</a>
                 @endauth
             </div>
         </div>
@@ -145,12 +145,12 @@
     @if(session('success') || session('error'))
         <div class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 mt-4">
             @if(session('success'))
-                <div class="rounded-2xl bg-[#E8F5E9] border border-[#B9E4C9] text-[#006C0A] px-4 py-3 text-sm font-semibold">
+                <div class="rounded-2xl bg-[#E8F5E9] border border-[#B9E4C9] text-gofood-green-dark px-4 py-3 text-sm font-semibold">
                     {{ session('success') }}
                 </div>
             @endif
             @if(session('error'))
-                <div class="rounded-2xl bg-red-50 border border-red-200 text-[#EE2737] px-4 py-3 text-sm font-semibold">
+                <div class="rounded-2xl bg-red-50 border border-red-200 text-gofood-red px-4 py-3 text-sm font-semibold">
                     {{ session('error') }}
                 </div>
             @endif
@@ -172,33 +172,33 @@
             <div class="fixed inset-y-0 right-0 max-w-md w-full bg-white shadow-2xl flex flex-col">
                 <div class="px-5 py-4 border-b border-[#EAEAEA] flex items-center justify-between">
                     <div>
-                        <h2 class="text-lg font-extrabold text-[#1C1C1C]">Keranjang Pesanan</h2>
-                        <p class="text-xs text-[#727272]" x-show="cart.restaurant" x-text="cart.restaurant?.name"></p>
+                        <h2 class="text-lg font-extrabold text-gofood-ink">Keranjang Pesanan</h2>
+                        <p class="text-xs text-gofood-muted" x-show="cart.restaurant" x-text="cart.restaurant?.name"></p>
                     </div>
-                    <button type="button" @click="cartOpen = false" class="w-8 h-8 rounded-full hover:bg-[#F7F7F7] text-[#727272] font-bold">✕</button>
+                    <button type="button" @click="cartOpen = false" class="w-8 h-8 rounded-full hover:bg-[#F7F7F7] text-gofood-muted font-bold">✕</button>
                 </div>
 
                 <div class="flex-1 overflow-y-auto p-5 space-y-3">
                     <template x-if="cart.items.length === 0">
                         <div class="text-center py-16">
                             <div class="text-4xl mb-3">🛍️</div>
-                            <p class="font-extrabold text-[#1C1C1C]">Keranjangmu masih kosong</p>
-                            <p class="text-sm text-[#727272] mt-1">Yuk cicipin resto paling top di sekitarmu!</p>
+                            <p class="font-extrabold text-gofood-ink">Keranjangmu masih kosong</p>
+                            <p class="text-sm text-gofood-muted mt-1">Yuk cicipin resto paling top di sekitarmu!</p>
                         </div>
                     </template>
 
                     <template x-for="item in cart.items" :key="item.menu_id">
                         <div class="flex items-center gap-3 p-3.5 rounded-2xl bg-[#F7F7F7] border border-[#EAEAEA]">
                             <div class="flex-1 min-w-0">
-                                <p class="font-bold text-sm text-[#1C1C1C] truncate" x-text="item.name"></p>
-                                <p class="text-xs text-[#00880D] font-extrabold mt-0.5" x-text="formatRp(item.price)"></p>
+                                <p class="font-bold text-sm text-gofood-ink truncate" x-text="item.name"></p>
+                                <p class="text-xs text-gofood-green font-extrabold mt-0.5" x-text="formatRp(item.price)"></p>
                             </div>
                             <div class="flex items-center gap-2">
                                 <button type="button" @click="updateQty(item.menu_id, item.quantity - 1)"
-                                        class="w-7 h-7 rounded-full border border-[#00880D] bg-white text-[#00880D] font-bold hover:bg-[#E8F5E9]">-</button>
+                                        class="w-7 h-7 rounded-full border border-gofood-green bg-white text-gofood-green font-bold hover:bg-[#E8F5E9]">-</button>
                                 <span class="text-sm font-extrabold w-5 text-center" x-text="item.quantity"></span>
                                 <button type="button" @click="updateQty(item.menu_id, item.quantity + 1)"
-                                        class="w-7 h-7 rounded-full bg-[#00880D] text-white font-bold hover:bg-[#006C0A]">+</button>
+                                        class="w-7 h-7 rounded-full bg-gofood-green text-white font-bold hover:bg-gofood-green-dark">+</button>
                             </div>
                         </div>
                     </template>
@@ -217,12 +217,12 @@
                         <span>Biaya Layanan</span>
                         <span class="font-semibold" x-text="formatRp(cart.service_fee)"></span>
                     </div>
-                    <div class="flex justify-between text-base font-extrabold text-[#1C1C1C] pt-2 border-t border-[#EAEAEA]">
+                    <div class="flex justify-between text-base font-extrabold text-gofood-ink pt-2 border-t border-[#EAEAEA]">
                         <span>Total Pembayaran</span>
-                        <span class="text-[#00880D]" x-text="formatRp(cart.total)"></span>
+                        <span class="text-gofood-green" x-text="formatRp(cart.total)"></span>
                     </div>
                     <a :href="checkoutUrl"
-                       class="mt-2 w-full inline-flex justify-center items-center py-3 px-5 rounded-full bg-[#00880D] hover:bg-[#006C0A] text-white font-extrabold text-sm shadow transition">
+                       class="mt-2 w-full inline-flex justify-center items-center py-3 px-5 rounded-full bg-gofood-green hover:bg-gofood-green-dark text-white font-extrabold text-sm shadow transition">
                         Lanjut ke Pembayaran →
                     </a>
                 </div>
@@ -237,24 +237,24 @@
         <div class="relative bg-white rounded-3xl max-w-xl w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
             <div class="flex items-center justify-between">
                 <div>
-                    <h3 class="text-lg font-extrabold text-[#1C1C1C]">Pilih Lokasi Pengantaran</h3>
-                    <p class="text-xs text-[#727272]">Gunakan GPS saat ini, ketik alamat untuk deteksi otomatis, atau geser pin di peta</p>
+                    <h3 class="text-lg font-extrabold text-gofood-ink">Pilih Lokasi Pengantaran</h3>
+                    <p class="text-xs text-gofood-muted">Gunakan GPS saat ini, ketik alamat untuk deteksi otomatis, atau geser pin di peta</p>
                 </div>
-                <button type="button" @click="locationModalOpen = false" class="w-8 h-8 rounded-full hover:bg-[#F7F7F7] text-[#727272] hover:text-[#1C1C1C] font-bold">✕</button>
+                <button type="button" @click="locationModalOpen = false" class="w-8 h-8 rounded-full hover:bg-[#F7F7F7] text-gofood-muted hover:text-gofood-ink font-bold">✕</button>
             </div>
 
             {{-- Mode Selector: GPS Saat Ini vs Cari Manual --}}
             <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-[#F4F4F5]">
                 <button type="button"
                         @click="selectLocationMode('gps')"
-                        :class="locationMode === 'gps' ? 'bg-white text-[#00880D] shadow-xs' : 'text-[#4A4A4A] hover:text-[#1C1C1C]'"
+                        :class="locationMode === 'gps' ? 'bg-white text-gofood-green shadow-xs' : 'text-[#4A4A4A] hover:text-gofood-ink'"
                         class="py-2 px-3 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 transition">
                     <span>📍</span>
                     <span>Lokasi Saat Ini</span>
                 </button>
                 <button type="button"
                         @click="selectLocationMode('manual')"
-                        :class="locationMode === 'manual' ? 'bg-white text-[#00880D] shadow-xs' : 'text-[#4A4A4A] hover:text-[#1C1C1C]'"
+                        :class="locationMode === 'manual' ? 'bg-white text-gofood-green shadow-xs' : 'text-[#4A4A4A] hover:text-gofood-ink'"
                         class="py-2 px-3 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 transition">
                     <span>🗺️</span>
                     <span>Cari Manual / Peta</span>
@@ -264,28 +264,28 @@
             {{-- GPS Trigger Banner --}}
             <div x-show="locationMode === 'gps'" class="space-y-2">
                 <button type="button" @click="useGps()"
-                        class="w-full py-2.5 px-4 rounded-full border border-[#00880D] bg-[#E8F5E9] hover:bg-[#D7F0DA] text-[#00880D] font-bold text-sm flex items-center justify-center gap-2 transition">
+                        class="w-full py-2.5 px-4 rounded-full border border-gofood-green bg-[#E8F5E9] hover:bg-[#D7F0DA] text-gofood-green font-bold text-sm flex items-center justify-center gap-2 transition">
                     <span>📡</span>
                     <span x-text="gpsLoading ? 'Mendeteksi lokasi GPS...' : 'Deteksi Lokasi GPS Sekarang'"></span>
                 </button>
-                <p x-show="geoNotice" x-text="geoNotice" class="text-[11px] font-semibold text-[#006C0A] text-center"></p>
+                <p x-show="geoNotice" x-text="geoNotice" class="text-[11px] font-semibold text-gofood-green-dark text-center"></p>
             </div>
 
             {{-- Address Input with Auto-Detect Geocoding --}}
             <div class="space-y-2 relative">
                 <div class="flex items-center justify-between">
                     <label class="block text-xs font-bold text-[#4A4A4A]">Alamat Lengkap (otomatis mendeteksi titik peta saat diketik)</label>
-                    <span x-show="geoLoading" x-cloak class="text-[11px] font-bold text-[#00880D]">Mencari titik...</span>
+                    <span x-show="geoLoading" x-cloak class="text-[11px] font-bold text-gofood-green">Mencari titik...</span>
                 </div>
                 <div class="flex gap-2">
                     <input type="text"
                            x-model="draftLocation.address"
                            @input.debounce.650ms="autoDetectAddress(true)"
                            @keydown.enter.prevent="autoDetectAddress(false)"
-                           class="flex-1 rounded-xl border border-[#DCDCDC] px-3.5 py-2.5 text-sm focus:border-[#00880D] focus:outline-none"
+                           class="flex-1 rounded-xl border border-[#DCDCDC] px-3.5 py-2.5 text-sm focus:border-gofood-green focus:outline-none"
                            placeholder="Ketik jalan, kelurahan, atau kota (mis: Jl. Ahmad Yani, Pringsewu)">
                     <button type="button" @click="autoDetectAddress(false)"
-                            class="px-4 py-2 rounded-xl bg-[#F7F7F7] hover:bg-[#EFEFEF] border border-[#DCDCDC] text-xs font-bold text-[#1C1C1C] shrink-0 transition">
+                            class="px-4 py-2 rounded-xl bg-[#F7F7F7] hover:bg-[#EFEFEF] border border-[#DCDCDC] text-xs font-bold text-gofood-ink shrink-0 transition">
                         Cari
                     </button>
                 </div>
@@ -297,30 +297,30 @@
                         <button type="button"
                                 @click="applyGeoSuggestion(item)"
                                 class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F2FBF3] transition flex items-start gap-2">
-                            <span class="text-[#EE2737] shrink-0">📍</span>
-                            <span class="text-[#1C1C1C] font-medium line-clamp-2" x-text="item.display_name"></span>
+                            <span class="text-gofood-red shrink-0">📍</span>
+                            <span class="text-gofood-ink font-medium line-clamp-2" x-text="item.display_name"></span>
                         </button>
                     </template>
                 </div>
-                <p x-show="geoError" x-cloak x-text="geoError" class="text-[11px] font-semibold text-[#EE2737]"></p>
+                <p x-show="geoError" x-cloak x-text="geoError" class="text-[11px] font-semibold text-gofood-red"></p>
             </div>
 
             {{-- Interactive Leaflet Map --}}
             <div class="space-y-1.5">
                 <div id="location-picker-map" class="w-full h-56 sm:h-64 rounded-2xl border border-[#EAEAEA] bg-[#F7F7F7] z-0"></div>
-                <p class="text-[11px] text-[#727272]">Klik peta atau geser pin merah untuk menyesuaikan titik pengantaran secara tepat.</p>
+                <p class="text-[11px] text-gofood-muted">Klik peta atau geser pin merah untuk menyesuaikan titik pengantaran secara tepat.</p>
             </div>
 
             {{-- Coordinates Readout --}}
             <div class="grid grid-cols-2 gap-3">
                 <div>
-                    <label class="block text-[11px] font-bold text-[#727272] mb-1">Latitude</label>
+                    <label class="block text-[11px] font-bold text-gofood-muted mb-1">Latitude</label>
                     <input type="number" step="0.000001" x-model.number="draftLocation.lat"
                            @change="syncMapToDraft()"
                            class="w-full rounded-xl border border-[#DCDCDC] bg-[#FAFAFA] px-3 py-1.5 text-xs font-mono">
                 </div>
                 <div>
-                    <label class="block text-[11px] font-bold text-[#727272] mb-1">Longitude</label>
+                    <label class="block text-[11px] font-bold text-gofood-muted mb-1">Longitude</label>
                     <input type="number" step="0.000001" x-model.number="draftLocation.lng"
                            @change="syncMapToDraft()"
                            class="w-full rounded-xl border border-[#DCDCDC] bg-[#FAFAFA] px-3 py-1.5 text-xs font-mono">
@@ -328,8 +328,8 @@
             </div>
 
             <div class="flex justify-end gap-2 pt-2 border-t border-[#F2F2F2]">
-                <button type="button" @click="locationModalOpen = false" class="px-4 py-2 rounded-full text-sm font-bold text-[#727272] hover:bg-[#F7F7F7]">Batal</button>
-                <button type="button" @click="saveLocation()" class="px-6 py-2 rounded-full text-sm font-extrabold bg-[#00880D] hover:bg-[#006C0A] text-white shadow-xs">Simpan Lokasi</button>
+                <button type="button" @click="locationModalOpen = false" class="px-4 py-2 rounded-full text-sm font-bold text-gofood-muted hover:bg-[#F7F7F7]">Batal</button>
+                <button type="button" @click="saveLocation()" class="px-6 py-2 rounded-full text-sm font-extrabold bg-gofood-green hover:bg-gofood-green-dark text-white shadow-xs">Simpan Lokasi</button>
             </div>
         </div>
         </div>

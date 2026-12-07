@@ -64,7 +64,7 @@
                     <h2 class="font-bold text-slate-900">1. Alamat & Penerima</h2>
                     <div class="flex flex-wrap gap-2">
                         <button type="button" @click="useCurrentGps()"
-                                class="px-3.5 py-1.5 rounded-full border border-[#00880D] bg-[#E8F5E9] hover:bg-[#D7F0DA] text-[#00880D] text-xs font-bold transition">
+                                class="px-3.5 py-1.5 rounded-full border border-gofood-green bg-[#E8F5E9] hover:bg-[#D7F0DA] text-gofood-green text-xs font-bold transition">
                             <span x-text="gpsLoading ? 'Mendeteksi GPS...' : '📍 Lokasi Saat Ini'"></span>
                         </button>
                         <button type="button" @click="$dispatch('open-location-modal')"
@@ -76,7 +76,7 @@
                 <div>
                     <div class="flex items-center justify-between mb-1">
                         <label class="block text-xs font-semibold text-slate-700">Alamat Pengiriman Lengkap</label>
-                        <span x-show="detecting" x-cloak class="text-[11px] font-bold text-[#00880D]">Mendeteksi titik peta...</span>
+                        <span x-show="detecting" x-cloak class="text-[11px] font-bold text-gofood-green">Mendeteksi titik peta...</span>
                     </div>
                     <textarea name="delivery_address" rows="2" required
                               x-model="address"
@@ -113,11 +113,11 @@
                         <input type="text" name="voucher_code" x-model="voucherCode" placeholder="Masukkan kode promo (misal: HEMAT10)"
                                class="flex-1 rounded-xl border border-slate-300 px-3.5 py-2 text-sm uppercase font-semibold">
                         <button type="button" @click="applyPromo()"
-                                class="px-4 py-2 rounded-xl bg-[#00880D] hover:bg-[#006C0A] text-white text-xs font-extrabold transition">
+                                class="px-4 py-2 rounded-xl bg-gofood-green hover:bg-gofood-green-dark text-white text-xs font-extrabold transition">
                             Pakai
                         </button>
                     </div>
-                    <p x-show="voucherMsg" x-text="voucherMsg" class="text-xs font-bold text-[#00880D]"></p>
+                    <p x-show="voucherMsg" x-text="voucherMsg" class="text-xs font-bold text-gofood-green"></p>
 
                     @if(isset($activeVouchers) && $activeVouchers->isNotEmpty())
                         <div class="flex flex-wrap gap-1.5 pt-1">
@@ -137,7 +137,7 @@
                     <div class="flex flex-wrap gap-2">
                         @foreach([0, 2000, 5000, 10000, 15000] as $presetTip)
                             <button type="button" @click="tip = {{ $presetTip }}"
-                                    :class="Number(tip) === {{ $presetTip }} ? 'bg-[#00880D] text-white border-[#00880D]' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'"
+                                    :class="Number(tip) === {{ $presetTip }} ? 'bg-gofood-green text-white border-gofood-green' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'"
                                     class="px-3.5 py-1.5 rounded-full border text-xs font-bold transition">
                                 {{ $presetTip === 0 ? 'Tanpa Tip' : '+Rp ' . number_format($presetTip, 0, ',', '.') }}
                             </button>
@@ -150,7 +150,7 @@
             <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
                 <div class="flex items-center justify-between">
                     <h2 class="font-bold text-slate-900">3. Metode Pembayaran (Escrow Proteksi)</h2>
-                    <span class="text-xs font-extrabold text-[#00880D]">Saldo AntarPay: Rp {{ number_format($wallet->balance, 0, ',', '.') }}</span>
+                    <span class="text-xs font-extrabold text-gofood-green">Saldo AntarPay: Rp {{ number_format($wallet->balance, 0, ',', '.') }}</span>
                 </div>
                 <div class="space-y-2">
                     @foreach($paymentMethods as $code => $label)

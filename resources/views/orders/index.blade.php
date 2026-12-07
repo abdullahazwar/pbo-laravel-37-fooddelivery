@@ -13,7 +13,7 @@
         <div>
             <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold uppercase">Dompet Pelanggan (Escrow Ready)</span>
             <p class="text-xs text-slate-500 mt-2">Saldo AntarPay Tersedia</p>
-            <p class="text-3xl font-extrabold text-[#00880D]">Rp {{ number_format($wallet->balance, 0, ',', '.') }}</p>
+            <p class="text-3xl font-extrabold text-gofood-green">Rp {{ number_format($wallet->balance, 0, ',', '.') }}</p>
             <p class="text-xs text-slate-500 mt-1">Setiap pembatalan otomatis atau refund sengketa Admin kembali instan ke saldo ini.</p>
         </div>
 
@@ -23,7 +23,7 @@
             <div class="flex gap-2">
                 <input type="number" name="amount" min="10000" step="5000" value="100000" required
                        class="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold">
-                <button type="submit" class="px-4 py-2 rounded-xl bg-[#00880D] hover:bg-[#006C0A] text-white text-xs font-extrabold transition">
+                <button type="submit" class="px-4 py-2 rounded-xl bg-gofood-green hover:bg-gofood-green-dark text-white text-xs font-extrabold transition">
                     + Top-Up
                 </button>
             </div>

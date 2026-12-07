@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Wallet extends Model
 {
     public const SYSTEM_ESCROW = 'PLATFORM_ESCROW';
+
     public const SYSTEM_REVENUE = 'PLATFORM_REVENUE';
 
     protected function casts(): array

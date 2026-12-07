@@ -242,7 +242,7 @@
                                 <input type="text" name="courier_comment" placeholder="Komentar pelayanan kurir..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
                             </div>
 
-                            <button type="submit" class="sm:col-span-2 py-2.5 rounded-full bg-[#00880D] hover:bg-[#006C0A] text-white text-xs font-extrabold">
+                            <button type="submit" class="sm:col-span-2 py-2.5 rounded-full bg-gofood-green hover:bg-gofood-green-dark text-white text-xs font-extrabold">
                                 Kirim Penilaian
                             </button>
                         </form>
@@ -307,7 +307,7 @@
             </div>
 
             {{-- Real-Time In-App Chat (Customer <-> Courier) --}}
-            <div class="bg-white rounded-2xl border border-slate-200 flex flex-col h-[400px]">
+            <div class="bg-white rounded-2xl border border-slate-200 flex flex-col h-100">
                 <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
                     <div>
                         <h3 class="font-extrabold text-sm text-slate-900">💬 Chat Pelanggan & Kurir</h3>
@@ -325,7 +325,7 @@
                     <template x-for="msg in messages" :key="msg.id">
                         <div class="flex flex-col" :class="Number(msg.sender_id) === Number(currentUserId) ? 'items-end' : 'items-start'">
                             <div class="max-w-[82%] rounded-2xl px-3.5 py-2 text-xs shadow-2xs"
-                                 :class="Number(msg.sender_id) === Number(currentUserId) ? 'bg-[#00880D] text-white' : 'bg-white border border-slate-200 text-slate-800'">
+                                 :class="Number(msg.sender_id) === Number(currentUserId) ? 'bg-gofood-green text-white' : 'bg-white border border-slate-200 text-slate-800'">
                                 <p class="font-extrabold text-[10px] opacity-80" x-text="`${msg.sender_name} (${msg.sender_role})`"></p>
                                 <p class="mt-0.5 leading-relaxed" x-text="msg.message"></p>
                             </div>
@@ -337,9 +337,9 @@
                 <form @submit.prevent="sendChat()" class="p-3 border-t border-slate-200 bg-white flex gap-2">
                     <input type="text" x-model="chatDraft" :disabled="!chatOpen"
                            :placeholder="chatOpen ? 'Ketik pesan ke kurir/pelanggan...' : 'Sesi chat terkunci'"
-                           class="flex-1 rounded-full border border-slate-300 px-3.5 py-2 text-xs disabled:bg-slate-100 disabled:text-slate-400 focus:border-[#00880D] focus:outline-none">
+                           class="flex-1 rounded-full border border-slate-300 px-3.5 py-2 text-xs disabled:bg-slate-100 disabled:text-slate-400 focus:border-gofood-green focus:outline-none">
                     <button type="submit" :disabled="!chatOpen || chatSending"
-                            class="px-4 py-2 rounded-full bg-[#00880D] hover:bg-[#006C0A] disabled:bg-slate-300 text-white text-xs font-extrabold transition">
+                            class="px-4 py-2 rounded-full bg-gofood-green hover:bg-gofood-green-dark disabled:bg-slate-300 text-white text-xs font-extrabold transition">
                         Kirim
                     </button>
                 </form>
@@ -350,7 +350,7 @@
                 <h3 class="font-extrabold text-sm text-slate-900">📋 Audit Log Transisi Status</h3>
                 <div class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
                     <template x-for="log in statusLogs" :key="log.id">
-                        <div class="text-xs border-l-2 border-[#00880D] pl-3 py-0.5">
+                        <div class="text-xs border-l-2 border-gofood-green pl-3 py-0.5">
                             <p class="font-bold text-slate-800" x-text="`${log.old_status ? log.old_status + ' → ' : ''}${log.new_status}`"></p>
                             <p class="text-slate-600" x-show="log.note" x-text="log.note"></p>
                             <p class="text-[10px] text-slate-400" x-text="`${log.actor_role} • ${log.time}`"></p>

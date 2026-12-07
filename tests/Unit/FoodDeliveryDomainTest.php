@@ -121,7 +121,7 @@ class FoodDeliveryDomainTest extends TestCase
 
     public function test_distance_calculator_rejects_negative_base_fee(): void
     {
-        $calculator = new DistanceBasedFeeCalculator();
+        $calculator = new DistanceBasedFeeCalculator;
         $this->expectException(InvalidArgumentException::class);
         $calculator->setBaseFee(-1000);
     }

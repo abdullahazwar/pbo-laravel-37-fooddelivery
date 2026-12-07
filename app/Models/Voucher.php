@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Model;
 class Voucher extends Model
 {
     public const TYPE_FIXED = 'fixed';
+
     public const TYPE_PERCENTAGE = 'percentage';
 
     protected function casts(): array

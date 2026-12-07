@@ -6,11 +6,11 @@
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-            <span class="text-xs font-bold uppercase tracking-wide text-[#00880D]">Manajemen Menu & Toko</span>
+            <span class="text-xs font-bold uppercase tracking-wide text-gofood-green">Manajemen Menu & Toko</span>
             <h1 class="text-2xl font-extrabold text-slate-900">{{ $restaurant->name }}</h1>
         </div>
         <a href="{{ route('restaurants.show', $restaurant->slug) }}" target="_blank"
-           class="px-4 py-2 rounded-full border border-[#00880D] text-[#00880D] hover:bg-[#E8F5E9] font-bold text-xs sm:text-sm transition">
+           class="px-4 py-2 rounded-full border border-gofood-green text-gofood-green hover:bg-[#E8F5E9] font-bold text-xs sm:text-sm transition">
             Lihat Toko ↗
         </a>
     </div>
@@ -45,7 +45,7 @@
                     <input type="file" name="image_file" accept="image/*" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs">
                 </div>
                 <input type="text" name="description" value="{{ old('description') }}" placeholder="Deskripsi singkat menu" class="sm:col-span-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
-                <button type="submit" class="sm:col-span-2 py-2.5 rounded-full bg-[#00880D] hover:bg-[#006C0A] text-white text-sm font-bold transition">
+                <button type="submit" class="sm:col-span-2 py-2.5 rounded-full bg-gofood-green hover:bg-gofood-green-dark text-white text-sm font-bold transition">
                     + Tambah Menu Baru
                 </button>
             </form>

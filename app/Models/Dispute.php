@@ -21,7 +21,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Dispute extends Model
 {
     public const STATUS_OPEN = 'OPEN';
+
     public const STATUS_RESOLVED_REFUND = 'RESOLVED_REFUND';
+
     public const STATUS_RESOLVED_RELEASE = 'RESOLVED_RELEASE';
 
     protected function casts(): array

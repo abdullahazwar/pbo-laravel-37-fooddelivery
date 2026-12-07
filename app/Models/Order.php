@@ -45,30 +45,48 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class Order extends Model
 {
     public const STATUS_PENDING_PAYMENT = 'PENDING_PAYMENT';
+
     public const STATUS_PAID = 'PAID';
+
     public const STATUS_WAITING_MERCHANT = 'WAITING_MERCHANT';
+
     public const STATUS_PREPARING = 'PREPARING';
+
     public const STATUS_SEARCHING_DRIVER = 'SEARCHING_DRIVER';
+
     public const STATUS_DRIVER_ASSIGNED = 'DRIVER_ASSIGNED';
+
     public const STATUS_ARRIVED_AT_MERCHANT = 'ARRIVED_AT_MERCHANT';
+
     public const STATUS_READY_FOR_PICKUP = 'READY_FOR_PICKUP';
+
     public const STATUS_ON_DELIVERY = 'ON_DELIVERY';
+
     public const STATUS_ARRIVED_AT_CUSTOMER = 'ARRIVED_AT_CUSTOMER';
+
     public const STATUS_COMPLETED = 'COMPLETED';
 
     public const STATUS_CANCELLED_BY_USER = 'CANCELLED_BY_USER';
+
     public const STATUS_CANCELLED_BY_MERCHANT = 'CANCELLED_BY_MERCHANT';
+
     public const STATUS_CANCELLED_BY_SYSTEM = 'CANCELLED_BY_SYSTEM';
+
     public const STATUS_DISPUTED = 'DISPUTED';
+
     public const STATUS_REFUNDED = 'REFUNDED';
 
     // Legacy compatibility alias
     public const STATUS_CANCELLED = self::STATUS_CANCELLED_BY_SYSTEM;
 
     public const ESCROW_PENDING = 'pending';
+
     public const ESCROW_HELD = 'held';
+
     public const ESCROW_SETTLED = 'settled';
+
     public const ESCROW_REFUNDED = 'refunded';
+
     public const ESCROW_COD_PENDING = 'cod_pending';
 
     public const CANCELLED_STATUSES = [

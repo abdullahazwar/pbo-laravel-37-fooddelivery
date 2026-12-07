@@ -11,7 +11,7 @@
     </div>
 
     @if($errors->any())
-        <div class="rounded-2xl bg-red-50 border border-red-200 p-4 text-xs sm:text-sm text-[#EE2737] space-y-1">
+        <div class="rounded-2xl bg-red-50 border border-red-200 p-4 text-xs sm:text-sm text-gofood-red space-y-1">
             <p class="font-extrabold">Periksa kembali input Anda:</p>
             @foreach($errors->all() as $error)
                 <p>• {{ $error }}</p>
@@ -34,19 +34,19 @@
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Password Saat Ini</label>
                     <input type="password" name="current_password" required autocomplete="current-password"
-                           class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#00880D] focus:outline-none">
+                           class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-gofood-green focus:outline-none">
                 </div>
 
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Password Baru (minimal 8 karakter)</label>
                     <input type="password" name="password" required minlength="8" autocomplete="new-password"
-                           class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#00880D] focus:outline-none">
+                           class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-gofood-green focus:outline-none">
                 </div>
 
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Konfirmasi Password Baru</label>
                     <input type="password" name="password_confirmation" required minlength="8" autocomplete="new-password"
-                           class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#00880D] focus:outline-none">
+                           class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-gofood-green focus:outline-none">
                 </div>
 
                 <button type="submit"
@@ -72,10 +72,10 @@
 
                     <div class="space-y-2">
                         @foreach($paymentMethods as $code => $label)
-                            <label class="flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition {{ old('default_payment_method', $currentDefault) === $code ? 'border-[#00880D] bg-[#F2FBF3]' : 'border-slate-200 hover:border-slate-300' }}">
+                            <label class="flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition {{ old('default_payment_method', $currentDefault) === $code ? 'border-gofood-green bg-[#F2FBF3]' : 'border-slate-200 hover:border-slate-300' }}">
                                 <input type="radio" name="default_payment_method" value="{{ $code }}"
                                        {{ old('default_payment_method', $currentDefault) === $code ? 'checked' : '' }}
-                                       class="mt-0.5 accent-[#00880D] w-4 h-4">
+                                       class="mt-0.5 accent-gofood-green w-4 h-4">
                                 <div>
                                     <span class="block text-sm font-bold text-slate-900">{{ $label }}</span>
                                     <span class="block text-[11px] text-slate-500">
@@ -93,7 +93,7 @@
                     </div>
 
                     <button type="submit"
-                            class="w-full py-3 rounded-full bg-[#00880D] hover:bg-[#006C0A] text-white text-sm font-extrabold transition">
+                            class="w-full py-3 rounded-full bg-gofood-green hover:bg-gofood-green-dark text-white text-sm font-extrabold transition">
                         Simpan Metode Pembayaran Default
                     </button>
                 </form>
@@ -119,30 +119,30 @@
                             @foreach(['BCA', 'BRI', 'BNI', 'Mandiri', 'GoPay', 'OVO', 'DANA'] as $presetBank)
                                 <button type="button"
                                         @click="bankName = @js($presetBank)"
-                                        :class="bankName === @js($presetBank) ? 'bg-[#00880D] text-white border-[#00880D]' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'"
+                                        :class="bankName === @js($presetBank) ? 'bg-gofood-green text-white border-gofood-green' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'"
                                         class="px-3 py-1 rounded-full border text-xs font-bold transition">
                                     {{ $presetBank }}
                                 </button>
                             @endforeach
                         </div>
                         <input type="text" name="default_bank_name" x-model="bankName" required placeholder="Nama Bank / E-Wallet (mis: BCA, BRI, GoPay)"
-                               class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#00880D] focus:outline-none">
+                               class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-gofood-green focus:outline-none">
                     </div>
 
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Nomor Rekening / Nomor Akun</label>
                         <input type="text" name="default_account_number" value="{{ old('default_account_number', $user->default_account_number) }}" required placeholder="Contoh: 1234567890"
-                               class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#00880D] focus:outline-none">
+                               class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-gofood-green focus:outline-none">
                     </div>
 
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Nama Pemilik Rekening (Atas Nama)</label>
                         <input type="text" name="default_account_holder" value="{{ old('default_account_holder', $user->default_account_holder ?? $user->name) }}" required placeholder="Nama sesuai rekening"
-                               class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#00880D] focus:outline-none">
+                               class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-gofood-green focus:outline-none">
                     </div>
 
                     <button type="submit"
-                            class="w-full py-3 rounded-full bg-[#00880D] hover:bg-[#006C0A] text-white text-sm font-extrabold transition">
+                            class="w-full py-3 rounded-full bg-gofood-green hover:bg-gofood-green-dark text-white text-sm font-extrabold transition">
                         Simpan Penarikan Default
                     </button>
                 </form>
@@ -160,7 +160,7 @@
         </div>
         <button type="button"
                 @click="logoutModalOpen = true"
-                class="shrink-0 w-full sm:w-auto px-6 py-2.5 rounded-full bg-[#EE2737] hover:bg-red-700 text-white text-sm font-extrabold transition">
+                class="shrink-0 w-full sm:w-auto px-6 py-2.5 rounded-full bg-gofood-red hover:bg-red-700 text-white text-sm font-extrabold transition">
             Keluar dari Akun
         </button>
 
@@ -174,7 +174,7 @@
             <div class="fixed inset-0 bg-black/45 backdrop-blur-xs" @click="logoutModalOpen = false"></div>
             <div class="relative bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4">
                 <div class="flex items-start gap-3">
-                    <span class="w-11 h-11 rounded-2xl bg-red-50 text-[#EE2737] flex items-center justify-center shrink-0">
+                    <span class="w-11 h-11 rounded-2xl bg-red-50 text-gofood-red flex items-center justify-center shrink-0">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
                         </svg>
@@ -196,7 +196,7 @@
                     <form method="POST" action="{{ route('logout') }}" class="w-full sm:w-auto">
                         @csrf
                         <button type="submit"
-                                class="w-full px-6 py-2.5 rounded-full bg-[#EE2737] hover:bg-red-700 text-white text-sm font-extrabold shadow-xs transition">
+                                class="w-full px-6 py-2.5 rounded-full bg-gofood-red hover:bg-red-700 text-white text-sm font-extrabold shadow-xs transition">
                             Ya, Keluar Sekarang
                         </button>
                     </form>

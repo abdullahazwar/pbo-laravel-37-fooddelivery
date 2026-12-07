@@ -20,39 +20,39 @@
                  alt="{{ $restaurant->name }}"
                  class="w-full h-full object-cover {{ $restaurant->is_open ? '' : 'grayscale opacity-75' }}">
             @if($restaurant->rating >= 4.8)
-                <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-lg bg-[#EE2737] text-white text-[11px] font-extrabold">Resto Top</span>
+                <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-lg bg-gofood-red text-white text-[11px] font-extrabold">Resto Top</span>
             @endif
         </div>
 
         <div class="flex-1 flex flex-col justify-between">
             <div>
                 <div class="flex flex-wrap items-center gap-2 mb-2">
-                    <span class="px-3 py-1 rounded-full text-xs font-extrabold {{ $restaurant->is_open ? 'bg-[#E8F5E9] text-[#00880D]' : 'bg-red-50 text-[#EE2737]' }}">
+                    <span class="px-3 py-1 rounded-full text-xs font-extrabold {{ $restaurant->is_open ? 'bg-[#E8F5E9] text-gofood-green' : 'bg-red-50 text-gofood-red' }}">
                         {{ $restaurant->is_open ? 'Buka • ' . $restaurant->open_time . ' - ' . $restaurant->close_time : 'Tutup Sementara' }}
                     </span>
                     <span class="px-3 py-1 rounded-full bg-[#F7F7F7] text-[#4A4A4A] text-xs font-bold">{{ $restaurant->category }}</span>
                 </div>
-                <h1 class="text-2xl sm:text-3xl font-extrabold text-[#1C1C1C]">{{ $restaurant->name }}</h1>
-                <p class="text-sm text-[#727272] mt-1">{{ $restaurant->description }}</p>
-                <p class="text-xs text-[#727272] mt-1.5">📍 {{ $restaurant->address }}</p>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-gofood-ink">{{ $restaurant->name }}</h1>
+                <p class="text-sm text-gofood-muted mt-1">{{ $restaurant->description }}</p>
+                <p class="text-xs text-gofood-muted mt-1.5">📍 {{ $restaurant->address }}</p>
             </div>
 
             <div class="mt-4 pt-4 border-t border-[#F2F2F2] flex flex-wrap gap-6 text-sm">
                 <div>
-                    <span class="text-[#727272] text-xs block">Rating</span>
-                    <span class="font-extrabold text-[#1C1C1C]"><span class="text-[#F59E0B]">★</span> {{ number_format($restaurant->rating, 1) }}</span>
+                    <span class="text-gofood-muted text-xs block">Rating</span>
+                    <span class="font-extrabold text-gofood-ink"><span class="text-[#F59E0B]">★</span> {{ number_format($restaurant->rating, 1) }}</span>
                 </div>
                 <div>
-                    <span class="text-[#727272] text-xs block">Jarak</span>
-                    <span class="font-extrabold text-[#1C1C1C]">{{ $distanceKm }} km</span>
+                    <span class="text-gofood-muted text-xs block">Jarak</span>
+                    <span class="font-extrabold text-gofood-ink">{{ $distanceKm }} km</span>
                 </div>
                 <div>
-                    <span class="text-[#727272] text-xs block">Estimasi</span>
-                    <span class="font-extrabold text-[#1C1C1C]">{{ $estimateTime }}</span>
+                    <span class="text-gofood-muted text-xs block">Estimasi</span>
+                    <span class="font-extrabold text-gofood-ink">{{ $estimateTime }}</span>
                 </div>
                 <div>
-                    <span class="text-[#727272] text-xs block">Ongkir</span>
-                    <span class="font-extrabold text-[#00880D]">Rp {{ number_format($deliveryFee, 0, ',', '.') }}</span>
+                    <span class="text-gofood-muted text-xs block">Ongkir</span>
+                    <span class="font-extrabold text-gofood-green">Rp {{ number_format($deliveryFee, 0, ',', '.') }}</span>
                 </div>
             </div>
         </div>
@@ -64,7 +64,7 @@
     {{-- Categorized Menu Grid with Real-Time Stock & Variants --}}
     @forelse($groupedMenus as $categoryName => $menus)
         <section class="space-y-4">
-            <h2 class="text-xl font-extrabold text-[#1C1C1C]">{{ $categoryName }}</h2>
+            <h2 class="text-xl font-extrabold text-gofood-ink">{{ $categoryName }}</h2>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 @foreach($menus as $menu)
                     @php
@@ -83,14 +83,14 @@
                         <div class="flex-1 min-w-0 flex flex-col justify-between">
                             <div>
                                 <div class="flex items-start justify-between gap-2">
-                                    <h3 class="font-extrabold text-[#1C1C1C] text-base">{{ $menu->name }}</h3>
+                                    <h3 class="font-extrabold text-gofood-ink text-base">{{ $menu->name }}</h3>
                                     @if($inStock)
-                                        <span class="px-2 py-0.5 rounded-full bg-[#E8F5E9] text-[#00880D] text-[11px] font-bold shrink-0">Stok: {{ $menu->stock }}</span>
+                                        <span class="px-2 py-0.5 rounded-full bg-[#E8F5E9] text-gofood-green text-[11px] font-bold shrink-0">Stok: {{ $menu->stock }}</span>
                                     @else
-                                        <span class="px-2 py-0.5 rounded-full bg-red-50 text-[#EE2737] text-[11px] font-bold shrink-0">Habis</span>
+                                        <span class="px-2 py-0.5 rounded-full bg-red-50 text-gofood-red text-[11px] font-bold shrink-0">Habis</span>
                                     @endif
                                 </div>
-                                <p class="text-xs text-[#727272] mt-1 line-clamp-2">{{ $menu->description }}</p>
+                                <p class="text-xs text-gofood-muted mt-1 line-clamp-2">{{ $menu->description }}</p>
 
                                 {{-- Menu Variants Selector --}}
                                 @if($inStock && is_array($menu->options) && count($menu->options) > 0)
@@ -100,7 +100,7 @@
                                                 <div>
                                                     <label class="block text-[11px] font-bold text-[#4A4A4A]">{{ $groupName }}:</label>
                                                     <select x-model="selectedOptions[@js($groupName)]"
-                                                            class="mt-0.5 w-full rounded-xl border border-[#E0E0E0] bg-[#FAFAFA] px-2.5 py-1 text-xs font-medium text-[#1C1C1C] focus:border-[#00880D] focus:outline-none">
+                                                            class="mt-0.5 w-full rounded-xl border border-[#E0E0E0] bg-[#FAFAFA] px-2.5 py-1 text-xs font-medium text-gofood-ink focus:border-gofood-green focus:outline-none">
                                                         @foreach($choices as $choice)
                                                             <option value="{{ $choice }}">{{ $choice }}</option>
                                                         @endforeach
@@ -112,11 +112,11 @@
                                 @endif
                             </div>
                             <div class="mt-4 flex items-center justify-between gap-2">
-                                <span class="font-extrabold text-[#1C1C1C] text-base">Rp {{ number_format($menu->price, 0, ',', '.') }}</span>
+                                <span class="font-extrabold text-gofood-ink text-base">Rp {{ number_format($menu->price, 0, ',', '.') }}</span>
                                 @if($restaurant->is_open && $inStock)
                                     <button type="button"
                                             @click="addToCart({{ $menu->id }}, false, selectedOptions)"
-                                            class="px-5 py-1.5 rounded-full border-2 border-[#00880D] text-[#00880D] hover:bg-[#00880D] hover:text-white text-xs font-extrabold transition">
+                                            class="px-5 py-1.5 rounded-full border-2 border-gofood-green text-gofood-green hover:bg-gofood-green hover:text-white text-xs font-extrabold transition">
                                         + Tambah
                                     </button>
                                 @else
@@ -133,7 +133,7 @@
             </div>
         </section>
     @empty
-        <div class="bg-[#FAFAFA] rounded-2xl border border-[#EAEAEA] p-8 text-center text-[#727272]">
+        <div class="bg-[#FAFAFA] rounded-2xl border border-[#EAEAEA] p-8 text-center text-gofood-muted">
             Belum ada menu yang ditambahkan oleh restoran ini.
         </div>
     @endforelse
