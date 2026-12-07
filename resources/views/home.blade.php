@@ -74,7 +74,7 @@
         </div>
     </section>
 
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-12 space-y-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-12 space-y-10 min-w-0">
 
         {{-- 2. Gojek-Style Balance Card --}}
         @auth
@@ -117,13 +117,13 @@
         @endif
 
         {{-- 3. GoFood Signature Curated Quick-Collection Cards ("Pilihan buat kamu") --}}
-        <section class="space-y-4" x-data="{ scrollStrip(dir) { $refs.presetTrack.scrollBy({ left: dir * 280, behavior: 'smooth' }); } }">
+        <section class="space-y-4 min-w-0" x-data="{ scrollStrip(dir) { $refs.presetTrack.scrollBy({ left: dir * 280, behavior: 'smooth' }); } }">
             <div class="flex items-end justify-between gap-3">
                 <div>
                     <h2 class="text-xl sm:text-2xl font-extrabold text-[#1C1C1C]">Pilihan buat kamu</h2>
                     <p class="text-xs sm:text-sm text-[#727272] mt-0.5">Langsung pilih koleksi resto yang paling cocok sama mood-mu</p>
                 </div>
-                <div class="hidden md:flex items-center gap-1.5 shrink-0">
+                <div class="flex items-center gap-1.5 shrink-0">
                     <button type="button" @click="scrollStrip(-1)" aria-label="Gulir pilihan ke kiri"
                             class="w-8 h-8 rounded-full border border-[#E8E8E8] bg-white hover:border-[#00880D] text-[#1C1C1C] flex items-center justify-center transition">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
@@ -136,7 +136,7 @@
             </div>
 
             <div x-ref="presetTrack"
-                 class="flex lg:grid lg:grid-cols-6 gap-3 overflow-x-auto no-scrollbar scroll-smooth snap-x snap-mandatory pb-1">
+                 class="flex lg:grid lg:grid-cols-6 gap-3 overflow-x-auto no-scrollbar touch-pan-x overscroll-x-contain p-1.5 -m-1.5">
                 <button type="button" @click="applyPreset('nearest')"
                         :class="activePreset === 'nearest' ? 'ring-2 ring-[#00880D] bg-[#F2FBF3]' : 'bg-white hover:shadow-md'"
                         class="w-36 sm:w-40 lg:w-auto shrink-0 snap-start rounded-2xl border border-[#EAEAEA] p-4 text-left transition flex flex-col justify-between gap-3">
@@ -200,10 +200,10 @@
         </section>
 
         {{-- 4. GoFood Signature Circular Food Photo Category Strip ("Aneka kuliner menarik") --}}
-        <section class="space-y-4" x-data="{ scrollCats(dir) { $refs.catTrack.scrollBy({ left: dir * 260, behavior: 'smooth' }); } }">
+        <section class="space-y-4 min-w-0" x-data="{ scrollCats(dir) { $refs.catTrack.scrollBy({ left: dir * 260, behavior: 'smooth' }); } }">
             <div class="flex items-center justify-between gap-3">
                 <h2 class="text-xl sm:text-2xl font-extrabold text-[#1C1C1C]">Aneka kuliner menarik</h2>
-                <div class="hidden md:flex items-center gap-1.5 shrink-0">
+                <div class="flex items-center gap-1.5 shrink-0">
                     <button type="button" @click="scrollCats(-1)" aria-label="Gulir kategori ke kiri"
                             class="w-8 h-8 rounded-full border border-[#E8E8E8] bg-white hover:border-[#00880D] text-[#1C1C1C] flex items-center justify-center transition">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
@@ -227,7 +227,7 @@
                 ];
             @endphp
 
-            <div x-ref="catTrack" class="flex items-start gap-5 overflow-x-auto no-scrollbar scroll-smooth pb-2">
+            <div x-ref="catTrack" class="flex items-start gap-5 overflow-x-auto no-scrollbar touch-pan-x overscroll-x-contain px-2 pt-2 pb-2 -mx-2">
                 @foreach(array_merge(['Semua'], $categories) as $cat)
                     <button type="button"
                             @click="selectCategory(@js($cat))"
@@ -257,7 +257,7 @@
                         <h2 class="text-xl sm:text-2xl font-extrabold text-[#1C1C1C]">Menu terbaru dari mitra</h2>
                         <p class="text-xs sm:text-sm text-[#727272] mt-0.5">Menu yang baru ditambahkan mitra restoran langsung tampil di sini</p>
                     </div>
-                    <div class="hidden md:flex items-center gap-1.5 shrink-0">
+                    <div class="flex items-center gap-1.5 shrink-0">
                         <button type="button" @click="scrollLatest(-1)" aria-label="Gulir menu terbaru ke kiri"
                                 class="w-8 h-8 rounded-full border border-[#E8E8E8] bg-white hover:border-[#00880D] text-[#1C1C1C] flex items-center justify-center transition">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
@@ -269,7 +269,7 @@
                     </div>
                 </div>
 
-                <div x-ref="latestTrack" class="flex gap-4 overflow-x-auto no-scrollbar scroll-smooth snap-x snap-mandatory pb-1">
+                <div x-ref="latestTrack" class="flex gap-4 overflow-x-auto no-scrollbar touch-pan-x overscroll-x-contain px-1.5 py-2 -mx-1.5">
                     @foreach($latestMenus as $menu)
                         <div class="w-72 sm:w-80 shrink-0 snap-start bg-white rounded-2xl border border-[#EAEAEA] hover:border-[#D0D0D0] hover:shadow-md transition p-3.5 flex flex-col justify-between gap-3">
                             <div class="flex gap-3">
@@ -511,16 +511,8 @@
                     </div>
                 </div>
 
-                <div class="flex flex-wrap gap-5 text-sm font-semibold text-white/80">
-                    <a href="{{ route('home') }}" class="hover:text-white transition">Beranda</a>
-                    <a href="{{ route('register', ['role' => 'merchant']) }}" class="hover:text-white transition">Daftar Mitra Restoran</a>
-                    <a href="{{ route('register', ['role' => 'courier']) }}" class="hover:text-white transition">Daftar Kurir</a>
-                    <a href="{{ route('login') }}" class="hover:text-white transition">Masuk</a>
-                </div>
-            </div>
-
             <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/50">
-                <p>© {{ date('Y') }} AntarRasa — Web Aplikasi Layanan Pesan-Antar Makanan.</p>
+                <p>© {{ date('Y') }} AntarRasa — Web Aplikasi Layanan Pesan-Antar Makanan.</p><br>
                 <p>Pembayaran QRIS • Virtual Account • E-Wallet • COD</p>
             </div>
         </div>

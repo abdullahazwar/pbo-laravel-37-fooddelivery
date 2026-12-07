@@ -47,6 +47,7 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/settings', [SettingController::class, 'edit'])->name('settings.edit');
     Route::put('/settings/password', [SettingController::class, 'updatePassword'])->name('settings.password.update');
     Route::put('/settings/payment', [SettingController::class, 'updatePaymentMethod'])->name('settings.payment.update');
+    Route::put('/settings/withdrawal', [SettingController::class, 'updateWithdrawal'])->name('settings.withdrawal.update');
 
     Route::get('/orders/{order}', [OrderController::class, 'show'])->whereNumber('order')->name('orders.show');
     Route::get('/orders/{order}/status', [OrderController::class, 'statusJson'])->whereNumber('order')->name('orders.status');
@@ -71,9 +72,11 @@ Route::middleware(['auth', 'role:customer'])->group(function (): void {
     Route::post('/orders/{order}/dispute', [OrderController::class, 'reportDispute'])->whereNumber('order')->name('orders.dispute');
 });
 
-// Merchant Dashboard & Real-Time Queue (RBAC: merchant)
+// Merchant Dashboard, Orders Queue & Menu Management (RBAC: merchant)
 Route::middleware(['auth', 'role:merchant'])->prefix('merchant')->name('merchant.')->group(function (): void {
     Route::get('/dashboard', [MerchantDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/orders', [MerchantDashboardController::class, 'orders'])->name('orders');
+    Route::get('/menus', [MerchantDashboardController::class, 'menus'])->name('menus');
     Route::get('/live', [MerchantDashboardController::class, 'liveJson'])->name('live');
     Route::get('/stream', [MerchantDashboardController::class, 'stream'])->name('stream');
     Route::post('/toggle-open', [MerchantDashboardController::class, 'toggleOpen'])->name('toggle-open');
@@ -88,9 +91,10 @@ Route::middleware(['auth', 'role:merchant'])->prefix('merchant')->name('merchant
     Route::post('/withdraw', [MerchantDashboardController::class, 'withdraw'])->name('withdraw');
 });
 
-// Courier Dashboard, Dispatch Timer, GPS Stream & Earnings Wallet (RBAC: courier)
+// Courier Dashboard, Order Queue, Dispatch Timer, GPS Stream & Earnings Wallet (RBAC: courier)
 Route::middleware(['auth', 'role:courier'])->prefix('courier')->name('courier.')->group(function (): void {
     Route::get('/dashboard', [CourierDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/orders', [CourierDashboardController::class, 'orders'])->name('orders');
     Route::get('/live', [CourierDashboardController::class, 'liveJson'])->name('live');
     Route::get('/stream', [CourierDashboardController::class, 'stream'])->name('stream');
     Route::post('/toggle-online', [CourierDashboardController::class, 'toggleOnline'])->name('toggle-online');

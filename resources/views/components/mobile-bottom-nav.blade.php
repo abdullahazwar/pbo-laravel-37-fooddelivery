@@ -1,42 +1,90 @@
 @php
     $user = auth()->user();
-    $roleItems = $user ? \App\Support\RoleMenu::items($user) : [];
+    $mobileItems = $user ? \App\Support\RoleMenu::mobileItems($user) : [];
     $isHome = request()->routeIs('home');
     $isDashboard = $user && request()->routeIs(\App\Support\RoleMenu::dashboardRouteName($user));
     $isOrders = request()->routeIs('orders.index');
+    $isMitraOrders = request()->routeIs('merchant.orders') || request()->routeIs('courier.orders');
+    $isMerchantMenus = request()->routeIs('merchant.menus');
     $isSettings = request()->routeIs('settings.*');
+
+    $initialActiveTab = match (true) {
+        $isHome => 'home',
+        $isOrders => 'history',
+        $isMitraOrders => 'pesanan',
+        $isMerchantMenus => 'menu',
+        $isSettings => 'settings',
+        $isDashboard => 'dashboard',
+        default => '',
+    };
+
+    $anchors = $user
+        ? collect($mobileItems)->pluck('anchor')->filter()->values()->all()
+        : [];
 @endphp
 
 <nav aria-label="Navigasi Mobile"
      class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-[#EAEAEA] shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
     @auth
-        <div class="grid grid-cols-4 max-w-lg mx-auto">
-            {{-- Beranda --}}
-            <a href="{{ route('home') }}"
-               class="relative flex flex-col items-center justify-center py-2.5 px-1 transition {{ $isHome ? 'text-[#00880D]' : 'text-[#727272] hover:text-[#1C1C1C]' }}">
-                @if($isHome)
-                    <span class="absolute top-0 w-9 h-[3px] rounded-b-full bg-[#00880D]"></span>
-                @endif
-                <x-nav-icon name="home" :active="$isHome" class="w-5 h-5" />
-                <span class="text-[11px] mt-1 leading-none {{ $isHome ? 'font-extrabold' : 'font-semibold' }}">Beranda</span>
-            </a>
-
-            @foreach($roleItems as $item)
-                @php
-                    $isActive = match ($item['key']) {
-                        'dashboard' => $isDashboard,
-                        'history' => $isOrders,
-                        'settings' => $isSettings,
-                        default => false,
-                    };
-                @endphp
+        <div x-data="{
+                activeTab: @js($initialActiveTab),
+                isOnDashboard: @js((bool) $isDashboard),
+                anchors: @js($anchors),
+                init() {
+                    if (!this.isOnDashboard) return;
+                    const hash = window.location.hash.replace('#', '');
+                    if (this.anchors.includes(hash)) {
+                        this.activeTab = hash;
+                    }
+                    window.addEventListener('scroll', () => this.onScrollSpy(), { passive: true });
+                },
+                handleTap(event, key, anchor) {
+                    if (!this.isOnDashboard) return;
+                    if (anchor) {
+                        const target = document.getElementById(anchor);
+                        if (target) {
+                            event.preventDefault();
+                            this.activeTab = key;
+                            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                            history.replaceState(null, '', '#' + anchor);
+                        }
+                    } else if (key === 'dashboard') {
+                        event.preventDefault();
+                        this.activeTab = 'dashboard';
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                        history.replaceState(null, '', window.location.pathname);
+                    }
+                },
+                onScrollSpy() {
+                    const offset = 180;
+                    const y = window.scrollY;
+                    let matched = 'dashboard';
+                    let highestTop = -1;
+                    for (const id of this.anchors) {
+                        const el = document.getElementById(id);
+                        if (el && (y + offset) >= el.offsetTop && el.offsetTop >= highestTop) {
+                            highestTop = el.offsetTop;
+                            matched = id;
+                        }
+                    }
+                    this.activeTab = matched;
+                }
+             }"
+             x-init="init()"
+             class="grid {{ count($mobileItems) === 3 ? 'grid-cols-3' : 'grid-cols-4' }} max-w-lg mx-auto">
+            @foreach($mobileItems as $item)
                 <a href="{{ $item['url'] }}"
-                   class="relative flex flex-col items-center justify-center py-2.5 px-1 transition {{ $isActive ? 'text-[#00880D]' : 'text-[#727272] hover:text-[#1C1C1C]' }}">
-                    @if($isActive)
-                        <span class="absolute top-0 w-9 h-[3px] rounded-b-full bg-[#00880D]"></span>
-                    @endif
+                   @click="handleTap($event, @js($item['key']), @js($item['anchor']))"
+                   :class="activeTab === @js($item['key']) ? 'text-[#00880D]' : 'text-[#727272] hover:text-[#1C1C1C]'"
+                   class="relative flex flex-col items-center justify-center py-2.5 px-1 transition">
+                    <span x-show="activeTab === @js($item['key'])"
+                          x-cloak
+                          class="absolute top-0 w-9 h-[3px] rounded-b-full bg-[#00880D]"></span>
                     <x-nav-icon :name="$item['icon_key']" class="w-5 h-5" />
-                    <span class="text-[11px] mt-1 leading-none truncate max-w-full {{ $isActive ? 'font-extrabold' : 'font-semibold' }}">{{ $item['short_label'] }}</span>
+                    <span :class="activeTab === @js($item['key']) ? 'font-extrabold' : 'font-semibold'"
+                          class="text-[11px] mt-1 leading-none truncate max-w-full">
+                        {{ $item['label'] }}
+                    </span>
                 </a>
             @endforeach
         </div>
@@ -47,7 +95,7 @@
                 @if($isHome)
                     <span class="absolute top-0 w-7 h-[3px] rounded-b-full bg-[#00880D]"></span>
                 @endif
-                <svg class="w-5 h-5" fill="{{ $isHome ? 'currentColor' : 'none' }}" stroke="currentColor" stroke-width="{{ $isHome ? '0' : '2' }}" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5.5v-6.5h-5V21H4a1 1 0 01-1-1v-9.5z"/></svg>
+                <x-nav-icon name="home" :active="$isHome" class="w-5 h-5" />
                 <span class="text-[10px] mt-1 leading-none {{ $isHome ? 'font-extrabold' : 'font-semibold' }}">Beranda</span>
             </a>
 

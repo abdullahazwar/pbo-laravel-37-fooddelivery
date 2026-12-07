@@ -43,6 +43,8 @@ class SettingController extends Controller
 
     public function updatePaymentMethod(Request $request): RedirectResponse
     {
+        abort_unless($request->user()->isCustomer(), 403);
+
         $validated = $request->validate([
             'default_payment_method' => ['required', 'string', Rule::in(array_keys(Payment::METHODS))],
         ]);
@@ -52,5 +54,20 @@ class SettingController extends Controller
         ]);
 
         return back()->with('success', 'Metode pembayaran default berhasil disimpan.');
+    }
+
+    public function updateWithdrawal(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()->isMerchant() || $request->user()->isCourier(), 403);
+
+        $validated = $request->validate([
+            'default_bank_name' => ['required', 'string', 'max:60'],
+            'default_account_number' => ['required', 'string', 'max:50'],
+            'default_account_holder' => ['required', 'string', 'max:120'],
+        ]);
+
+        $request->user()->update($validated);
+
+        return back()->with('success', 'Penarikan default berhasil disimpan.');
     }
 }

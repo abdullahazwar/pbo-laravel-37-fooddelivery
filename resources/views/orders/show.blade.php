@@ -31,7 +31,6 @@
 
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-3">
-            <x-back-button :href="$backRoute" :label="$backLabel" />
             <div>
                 <h1 class="text-2xl font-extrabold text-slate-900">Pesanan #{{ $order->order_code }}</h1>
                 <p class="text-xs text-slate-500">

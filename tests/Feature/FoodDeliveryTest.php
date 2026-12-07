@@ -677,11 +677,13 @@ class FoodDeliveryTest extends TestCase
             ])
             ->assertDontSee('Riwayat Pesanan');
 
-        // Logout is inside Setting page for every role (and not in top navbar dropdown)
+        // Logout confirmation modal is inside Setting page for every role
         foreach ([$customer, $courier, $merchant, $admin] as $actor) {
             $this->actingAs($actor)->get('/settings')
                 ->assertOk()
-                ->assertSee('Keluar dari Akun');
+                ->assertSee('Keluar dari Akun')
+                ->assertSee('Yakin ingin keluar dari akun?')
+                ->assertSee('Ya, Keluar Sekarang');
         }
 
         // Settings: change password (rejects wrong current password, accepts valid update)
@@ -731,11 +733,13 @@ class FoodDeliveryTest extends TestCase
         // Responsive mobile bottom panel & PC scroll navigation rendered across home and dashboards
         $this->get('/')
             ->assertOk()
+            ->assertSee('Lokasimu:')
             ->assertSee('Navigasi Mobile');
 
         $this->actingAs($customer->fresh())
             ->get('/')
             ->assertOk()
+            ->assertSee('Lokasimu:')
             ->assertSee('Navigasi Mobile')
             ->assertSee('Total Saldo Pelanggan')
             ->assertSeeInOrder(['Beranda', 'Dashboard', 'Riwayat', 'Pengaturan']);
@@ -745,7 +749,113 @@ class FoodDeliveryTest extends TestCase
             ->assertOk()
             ->assertSee('Navigasi Profil')
             ->assertSee('Navigasi Mobile')
+            ->assertSee('Riwayat Penarikan Dana')
+            ->assertSeeInOrder(['Dashboard', 'Pesanan', 'Pengaturan'])
+            ->assertDontSee('Pengantaran Aktif Saya')
+            ->assertDontSee('Lokasimu:')
+            ->assertDontSee('Pilih Lokasi Pengantaran')
+            ->assertDontSee('Keranjang Belanja')
+            ->assertDontSee('Keranjang Pesanan')
             ->assertDontSee('Navigasi Dasbor')
             ->assertDontSee('Riwayat Pesanan');
+
+        $this->actingAs($courier)
+            ->get('/courier/orders')
+            ->assertOk()
+            ->assertSee('Pengantaran Aktif Saya')
+            ->assertSee('Antrean Terbuka Siap Diambil');
+
+        $this->actingAs($merchant)
+            ->get('/merchant/dashboard')
+            ->assertOk()
+            ->assertSee('Navigasi Mobile')
+            ->assertSee('Riwayat Penarikan Dana')
+            ->assertSeeInOrder(['Dashboard', 'Pesanan', 'Menu', 'Pengaturan'])
+            ->assertDontSee('Antrean Pesanan Baru')
+            ->assertDontSee('Manajemen Menu, Varian')
+            ->assertDontSee('Lokasimu:')
+            ->assertDontSee('Pilih Lokasi Pengantaran')
+            ->assertDontSee('Keranjang Belanja')
+            ->assertDontSee('Keranjang Pesanan');
+
+        $this->actingAs($merchant)
+            ->get('/merchant/orders')
+            ->assertOk()
+            ->assertSee('Antrean Pesanan Baru')
+            ->assertSee('Pesanan Sedang Diproses');
+
+        $this->actingAs($merchant)
+            ->get('/merchant/menus')
+            ->assertOk()
+            ->assertSee('Manajemen Menu, Varian')
+            ->assertSee('Profil Restoran');
+
+        $this->actingAs($customer->fresh())
+            ->get('/merchant/orders')
+            ->assertForbidden();
+
+        $this->actingAs($customer->fresh())
+            ->get('/merchant/menus')
+            ->assertForbidden();
+
+        $this->actingAs($customer->fresh())
+            ->get('/courier/orders')
+            ->assertForbidden();
+
+        $this->actingAs($customer->fresh())
+            ->get('/customer/dashboard')
+            ->assertOk()
+            ->assertSee('Keranjang Belanja')
+            ->assertDontSee('Lokasimu:');
+
+        // Settings role-specific panel: Customer = Pembayaran Default, Mitra (Merchant/Courier) = Penarikan Default
+        $this->actingAs($customer->fresh())
+            ->get('/settings')
+            ->assertOk()
+            ->assertSee('Metode Pembayaran Default')
+            ->assertDontSee('Penarikan Default');
+
+        $this->actingAs($customer->fresh())
+            ->put('/settings/withdrawal', [
+                'default_bank_name' => 'BCA',
+                'default_account_number' => '999999',
+                'default_account_holder' => 'Raka',
+            ])
+            ->assertForbidden();
+
+        foreach ([$merchant, $courier] as $mitra) {
+            $this->actingAs($mitra)
+                ->get('/settings')
+                ->assertOk()
+                ->assertSee('Penarikan Default')
+                ->assertDontSee('Metode Pembayaran Default');
+
+            $this->actingAs($mitra)
+                ->put('/settings/payment', ['default_payment_method' => 'qris'])
+                ->assertForbidden();
+        }
+
+        $this->actingAs($merchant)
+            ->from('/settings')
+            ->put('/settings/withdrawal', [
+                'default_bank_name' => 'Mandiri',
+                'default_account_number' => '1122334455',
+                'default_account_holder' => 'Warung Geprek Mantap',
+            ])
+            ->assertRedirect('/settings')
+            ->assertSessionHas('success');
+
+        $this->actingAs($merchant->fresh())
+            ->get('/merchant/dashboard')
+            ->assertOk()
+            ->assertSee('Mandiri')
+            ->assertSee('1122334455')
+            ->assertSee('Warung Geprek Mantap');
+
+        $this->actingAs($admin)
+            ->get('/settings')
+            ->assertOk()
+            ->assertDontSee('Metode Pembayaran Default')
+            ->assertDontSee('Penarikan Default');
     }
 }

@@ -37,12 +37,9 @@ class RoleMenu
     }
 
     /**
-     * Build the 3 ordered navigation items for the authenticated user's role on PC:
-     * 1. Dashboard (includes Total Balance & Active Orders)
-     * 2. Riwayat (for Customer, merged Orders + History) / Pesanan (for other roles)
-     * 3. Pengaturan (Password, Default Payment, and Logout)
+     * Build ordered navigation items for the authenticated user's role on PC.
      *
-     * @return array<int, array{key: string, label: string, short_label: string, url: string, anchor: ?string, icon: string, badge?: string}>
+     * @return array<int, array{key: string, label: string, short_label: string, url: string, anchor: ?string, icon_key: string, badge?: string}>
      */
     public static function items(User $user): array
     {
@@ -50,39 +47,218 @@ class RoleMenu
         $dashboardUrl = route($dashboardRoute);
         $balance = self::balanceFor($user);
 
-        $ordersItem = $user->isCustomer()
-            ? [
-                'key' => 'history',
-                'label' => 'Riwayat',
-                'short_label' => 'Riwayat',
-                'url' => route('orders.index'),
-                'anchor' => null,
-                'icon_key' => 'history',
-            ]
-            : [
+        $dashboardItem = [
+            'key' => 'dashboard',
+            'label' => 'Dashboard',
+            'short_label' => 'Dashboard',
+            'url' => $dashboardUrl,
+            'anchor' => null,
+            'icon_key' => 'dashboard',
+            'badge' => 'Rp '.number_format($balance, 0, ',', '.'),
+        ];
+
+        $settingsItem = [
+            'key' => 'settings',
+            'label' => 'Pengaturan',
+            'short_label' => 'Pengaturan',
+            'url' => route('settings.edit'),
+            'anchor' => null,
+            'icon_key' => 'settings',
+        ];
+
+        if ($user->isCustomer()) {
+            return [
+                $dashboardItem,
+                [
+                    'key' => 'history',
+                    'label' => 'Riwayat',
+                    'short_label' => 'Riwayat',
+                    'url' => route('orders.index'),
+                    'anchor' => null,
+                    'icon_key' => 'history',
+                ],
+                $settingsItem,
+            ];
+        }
+
+        if ($user->isMerchant()) {
+            return [
+                $dashboardItem,
+                [
+                    'key' => 'pesanan',
+                    'label' => 'Pesanan',
+                    'short_label' => 'Pesanan',
+                    'url' => route('merchant.orders'),
+                    'anchor' => null,
+                    'icon_key' => 'orders',
+                ],
+                [
+                    'key' => 'menu',
+                    'label' => 'Menu',
+                    'short_label' => 'Menu',
+                    'url' => route('merchant.menus'),
+                    'anchor' => null,
+                    'icon_key' => 'menu',
+                ],
+                $settingsItem,
+            ];
+        }
+
+        if ($user->isCourier()) {
+            return [
+                $dashboardItem,
+                [
+                    'key' => 'pesanan',
+                    'label' => 'Pesanan',
+                    'short_label' => 'Pesanan',
+                    'url' => route('courier.orders'),
+                    'anchor' => null,
+                    'icon_key' => 'orders',
+                ],
+                $settingsItem,
+            ];
+        }
+
+        return [
+            $dashboardItem,
+            [
                 'key' => 'orders',
                 'label' => 'Pesanan',
                 'short_label' => 'Pesanan',
                 'url' => $dashboardUrl.'#pesanan',
                 'anchor' => 'pesanan',
                 'icon_key' => 'orders',
+            ],
+            $settingsItem,
+        ];
+    }
+
+    /**
+     * Build mobile bottom navigation items tailored to each role.
+     *
+     * @return array<int, array{key: string, label: string, url: string, anchor: ?string, icon_key: string}>
+     */
+    public static function mobileItems(User $user): array
+    {
+        if ($user->isCustomer()) {
+            return [
+                [
+                    'key' => 'home',
+                    'label' => 'Beranda',
+                    'url' => route('home'),
+                    'anchor' => null,
+                    'icon_key' => 'home',
+                ],
+                [
+                    'key' => 'dashboard',
+                    'label' => 'Dashboard',
+                    'url' => route('customer.dashboard'),
+                    'anchor' => null,
+                    'icon_key' => 'dashboard',
+                ],
+                [
+                    'key' => 'history',
+                    'label' => 'Riwayat',
+                    'url' => route('orders.index'),
+                    'anchor' => null,
+                    'icon_key' => 'history',
+                ],
+                [
+                    'key' => 'settings',
+                    'label' => 'Pengaturan',
+                    'url' => route('settings.edit'),
+                    'anchor' => null,
+                    'icon_key' => 'settings',
+                ],
             ];
+        }
+
+        if ($user->isMerchant()) {
+            return [
+                [
+                    'key' => 'dashboard',
+                    'label' => 'Dashboard',
+                    'url' => route('merchant.dashboard'),
+                    'anchor' => null,
+                    'icon_key' => 'dashboard',
+                ],
+                [
+                    'key' => 'pesanan',
+                    'label' => 'Pesanan',
+                    'url' => route('merchant.orders'),
+                    'anchor' => null,
+                    'icon_key' => 'orders',
+                ],
+                [
+                    'key' => 'menu',
+                    'label' => 'Menu',
+                    'url' => route('merchant.menus'),
+                    'anchor' => null,
+                    'icon_key' => 'menu',
+                ],
+                [
+                    'key' => 'settings',
+                    'label' => 'Pengaturan',
+                    'url' => route('settings.edit'),
+                    'anchor' => null,
+                    'icon_key' => 'settings',
+                ],
+            ];
+        }
+
+        if ($user->isCourier()) {
+            return [
+                [
+                    'key' => 'dashboard',
+                    'label' => 'Dashboard',
+                    'url' => route('courier.dashboard'),
+                    'anchor' => null,
+                    'icon_key' => 'dashboard',
+                ],
+                [
+                    'key' => 'pesanan',
+                    'label' => 'Pesanan',
+                    'url' => route('courier.orders'),
+                    'anchor' => null,
+                    'icon_key' => 'orders',
+                ],
+                [
+                    'key' => 'settings',
+                    'label' => 'Pengaturan',
+                    'url' => route('settings.edit'),
+                    'anchor' => null,
+                    'icon_key' => 'settings',
+                ],
+            ];
+        }
+
+        $dashboardUrl = route(self::dashboardRouteName($user));
 
         return [
             [
                 'key' => 'dashboard',
                 'label' => 'Dashboard',
-                'short_label' => 'Dashboard',
                 'url' => $dashboardUrl,
                 'anchor' => null,
                 'icon_key' => 'dashboard',
-                'badge' => 'Rp '.number_format($balance, 0, ',', '.'),
             ],
-            $ordersItem,
+            [
+                'key' => 'pesanan',
+                'label' => 'Pesanan',
+                'url' => $dashboardUrl.'#pesanan',
+                'anchor' => 'pesanan',
+                'icon_key' => 'orders',
+            ],
+            [
+                'key' => 'saldo',
+                'label' => 'Saldo',
+                'url' => $dashboardUrl.'#saldo',
+                'anchor' => 'saldo',
+                'icon_key' => 'wallet',
+            ],
             [
                 'key' => 'settings',
                 'label' => 'Pengaturan',
-                'short_label' => 'Pengaturan',
                 'url' => route('settings.edit'),
                 'anchor' => null,
                 'icon_key' => 'settings',

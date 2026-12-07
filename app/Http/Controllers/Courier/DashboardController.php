@@ -32,6 +32,33 @@ class DashboardController extends Controller
         $courier = $request->user();
         $wallet = $this->walletService->getOrCreateUserWallet($courier);
 
+        $priorityOffersCount = Order::whereNull('courier_id')
+            ->where('status', Order::STATUS_SEARCHING_DRIVER)
+            ->where('offered_courier_id', $courier->id)
+            ->count();
+
+        $completedCount = Order::where('courier_id', $courier->id)
+            ->where('status', Order::STATUS_COMPLETED)
+            ->count();
+
+        return view('courier.dashboard', [
+            'courier' => $courier,
+            'priorityOffersCount' => $priorityOffersCount,
+            'completedOrdersCount' => $completedCount,
+            'wallet' => $wallet,
+            'ledgers' => $wallet->ledgers()->limit(15)->get(),
+            'withdrawals' => $courier->withdrawals()->latest()->limit(10)->get(),
+            'totalEarnings' => $wallet->balance,
+        ]);
+    }
+
+    public function orders(Request $request): View
+    {
+        $this->dispatchService->processTimeouts($this->orderService);
+
+        $courier = $request->user();
+        $wallet = $this->walletService->getOrCreateUserWallet($courier);
+
         $priorityOffers = Order::with(['restaurant', 'customer', 'items', 'payment'])
             ->whereNull('courier_id')
             ->where('status', Order::STATUS_SEARCHING_DRIVER)
@@ -58,22 +85,12 @@ class DashboardController extends Controller
             ->latest()
             ->get();
 
-        $completedOrders = Order::with(['restaurant', 'customer', 'review'])
-            ->where('courier_id', $courier->id)
-            ->where('status', Order::STATUS_COMPLETED)
-            ->latest()
-            ->get();
-
-        return view('courier.dashboard', [
+        return view('courier.orders', [
             'courier' => $courier,
             'priorityOffers' => $priorityOffers,
             'availableOrders' => $availableOrders,
             'myActiveOrders' => $myActiveOrders,
-            'completedOrders' => $completedOrders,
             'wallet' => $wallet,
-            'ledgers' => $wallet->ledgers()->limit(15)->get(),
-            'withdrawals' => $courier->withdrawals()->latest()->limit(10)->get(),
-            'totalEarnings' => $wallet->balance,
         ]);
     }
 

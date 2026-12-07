@@ -37,16 +37,36 @@ class DashboardController extends Controller
         abort_unless($restaurant, 404, 'Profil restoran tidak ditemukan.');
 
         $wallet = $this->walletService->getOrCreateUserWallet($user);
-        $menus = $restaurant->menus()->latest()->get();
+        $incomingCount = $restaurant->orders()
+            ->where('status', Order::STATUS_WAITING_MERCHANT)
+            ->count();
+
+        return view('merchant.dashboard', [
+            'restaurant' => $restaurant,
+            'incomingOrdersCount' => $incomingCount,
+            'wallet' => $wallet,
+            'ledgers' => $wallet->ledgers()->limit(15)->get(),
+            'withdrawals' => $user->withdrawals()->latest()->limit(10)->get(),
+        ]);
+    }
+
+    public function orders(Request $request): View
+    {
+        $this->dispatchService->processTimeouts($this->orderService);
+
+        $user = $request->user();
+        $restaurant = $user->restaurant;
+        abort_unless($restaurant, 404, 'Profil restoran tidak ditemukan.');
+
+        $wallet = $this->walletService->getOrCreateUserWallet($user);
         $orders = $restaurant->orders()
             ->with(['customer', 'courier', 'offeredCourier', 'items', 'payment', 'review'])
             ->latest()
             ->get();
 
-        return view('merchant.dashboard', [
+        return view('merchant.orders', [
             'restaurant' => $restaurant,
-            'menus' => $menus,
-            'orders' => $orders,
+            'wallet' => $wallet,
             'incomingOrders' => $orders->where('status', Order::STATUS_WAITING_MERCHANT)->values(),
             'processingOrders' => $orders->whereIn('status', [
                 Order::STATUS_PREPARING,
@@ -65,9 +85,18 @@ class DashboardController extends Controller
                 Order::STATUS_DISPUTED,
                 Order::STATUS_REFUNDED,
             ])->values(),
-            'wallet' => $wallet,
-            'ledgers' => $wallet->ledgers()->limit(15)->get(),
-            'withdrawals' => $user->withdrawals()->latest()->limit(10)->get(),
+        ]);
+    }
+
+    public function menus(Request $request): View
+    {
+        $user = $request->user();
+        $restaurant = $user->restaurant;
+        abort_unless($restaurant, 404, 'Profil restoran tidak ditemukan.');
+
+        return view('merchant.menus', [
+            'restaurant' => $restaurant,
+            'menus' => $restaurant->menus()->latest()->get(),
             'restaurantCategories' => Restaurant::CATEGORIES,
             'menuCategories' => Menu::CATEGORIES,
         ]);
