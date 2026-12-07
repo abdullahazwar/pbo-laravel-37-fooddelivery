@@ -7,7 +7,12 @@
     {{-- Header & Online Toggle --}}
     <div class="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-            <span class="text-xs font-bold uppercase tracking-wide text-[#F97316]">Dasbor Kurir</span>
+            <div class="flex items-center gap-2">
+                <span class="text-xs font-bold uppercase tracking-wide text-[#F97316]">Dasbor Kurir</span>
+                @if(!$courier->is_verified)
+                    <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">Menunggu Verifikasi Admin</span>
+                @endif
+            </div>
             <h1 class="text-2xl font-extrabold text-slate-900 mt-0.5">{{ $courier->name }}</h1>
             <p class="text-sm text-slate-600 mt-1">
                 Total Pendapatan Ongkir: <strong class="text-emerald-600">Rp {{ number_format($totalEarnings, 0, ',', '.') }}</strong>

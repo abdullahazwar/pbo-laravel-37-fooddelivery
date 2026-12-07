@@ -10,6 +10,8 @@ use Illuminate\Http\Request;
 
 class CartController extends Controller
 {
+    public function __construct(private readonly OrderService $orderService) {}
+
     public function show(Request $request): JsonResponse
     {
         return response()->json($this->buildCartPayload($request));
@@ -17,9 +19,11 @@ class CartController extends Controller
 
     public function add(Request $request): JsonResponse
     {
+        $maxQty = (int) config('delivery.max_item_quantity', 50);
+
         $validated = $request->validate([
             'menu_id' => ['required', 'integer', 'exists:menus,id'],
-            'quantity' => ['nullable', 'integer', 'min:1', 'max:50'],
+            'quantity' => ['nullable', 'integer', 'min:1', "max:{$maxQty}"],
             'notes' => ['nullable', 'string', 'max:200'],
             'replace_cart' => ['nullable', 'boolean'],
         ]);
@@ -28,8 +32,8 @@ class CartController extends Controller
         if (! $menu->is_available) {
             return response()->json(['message' => 'Menu sedang habis.'], 422);
         }
-        if (! $menu->restaurant->is_open) {
-            return response()->json(['message' => 'Restoran sedang tutup.'], 422);
+        if (! $menu->restaurant->isAcceptingOrders()) {
+            return response()->json(['message' => 'Restoran sedang tutup, di luar jam operasional, atau tidak aktif.'], 422);
         }
 
         $cart = $request->session()->get('cart', ['restaurant_id' => null, 'items' => []]);
@@ -49,7 +53,10 @@ class CartController extends Controller
         $key = (string) $menu->id;
 
         if (isset($cart['items'][$key])) {
-            $cart['items'][$key]['quantity'] += $qty;
+            $cart['items'][$key]['quantity'] = min($maxQty, $cart['items'][$key]['quantity'] + $qty);
+            $cart['items'][$key]['name'] = $menu->name;
+            $cart['items'][$key]['price'] = $menu->price;
+            $cart['items'][$key]['image'] = $menu->image;
             if (! empty($validated['notes'])) {
                 $cart['items'][$key]['notes'] = $validated['notes'];
             }
@@ -59,7 +66,7 @@ class CartController extends Controller
                 'name' => $menu->name,
                 'price' => $menu->price,
                 'image' => $menu->image,
-                'quantity' => $qty,
+                'quantity' => min($maxQty, $qty),
                 'notes' => $validated['notes'] ?? null,
             ];
         }
@@ -71,8 +78,10 @@ class CartController extends Controller
 
     public function update(Request $request, int $menuId): JsonResponse
     {
+        $maxQty = (int) config('delivery.max_item_quantity', 50);
+
         $validated = $request->validate([
-            'quantity' => ['required', 'integer', 'min:0', 'max:50'],
+            'quantity' => ['required', 'integer', 'min:0', "max:{$maxQty}"],
         ]);
 
         $cart = $request->session()->get('cart', ['restaurant_id' => null, 'items' => []]);
@@ -105,25 +114,51 @@ class CartController extends Controller
     private function buildCartPayload(Request $request): array
     {
         $cart = $request->session()->get('cart', ['restaurant_id' => null, 'items' => []]);
-        $items = array_values($cart['items'] ?? []);
+        $rawItems = $cart['items'] ?? [];
         $restaurant = $cart['restaurant_id'] ? Restaurant::find($cart['restaurant_id']) : null;
 
+        $menus = ! empty($rawItems)
+            ? Menu::whereIn('id', array_column($rawItems, 'menu_id'))->get()->keyBy('id')
+            : collect();
+
+        $syncedItems = [];
         $subtotal = 0;
         $totalCount = 0;
-        foreach ($items as $item) {
+
+        foreach ($rawItems as $key => $item) {
+            $menu = $menus->get($item['menu_id']);
+            if (! $menu) {
+                continue;
+            }
+            $item['name'] = $menu->name;
+            $item['price'] = (int) $menu->price;
+            $item['image'] = $menu->image;
+            $syncedItems[$key] = $item;
+
             $subtotal += $item['price'] * $item['quantity'];
             $totalCount += $item['quantity'];
         }
 
+        if ($syncedItems !== $rawItems) {
+            $cart['items'] = $syncedItems;
+            if (empty($syncedItems)) {
+                $cart['restaurant_id'] = null;
+                $restaurant = null;
+            }
+            $request->session()->put('cart', $cart);
+        }
+
+        $items = array_values($syncedItems);
+        $defaultLoc = config('delivery.default_location');
         $loc = $request->session()->get('delivery_location', [
-            'lat' => (float) ($request->user()?->latitude ?? -5.3971400),
-            'lng' => (float) ($request->user()?->longitude ?? 105.2667900),
+            'lat' => (float) ($request->user()?->latitude ?? $defaultLoc['lat']),
+            'lng' => (float) ($request->user()?->longitude ?? $defaultLoc['lng']),
         ]);
 
-        $deliveryFee = $restaurant
+        $deliveryFee = $restaurant && $totalCount > 0
             ? $restaurant->estimateDeliveryFee($restaurant->distanceKmFrom((float) $loc['lat'], (float) $loc['lng']))
             : 0;
-        $serviceFee = $totalCount > 0 ? OrderService::SERVICE_FEE : 0;
+        $serviceFee = $totalCount > 0 ? $this->orderService->getServiceFee() : 0;
 
         return [
             'restaurant' => $restaurant ? [

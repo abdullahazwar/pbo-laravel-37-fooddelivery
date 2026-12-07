@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers\Courier;
 
+use App\Exceptions\OrderException;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Services\OrderService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
-use InvalidArgumentException;
 
 class DashboardController extends Controller
 {
@@ -48,6 +48,10 @@ class DashboardController extends Controller
     public function toggleOnline(Request $request): RedirectResponse
     {
         $courier = $request->user();
+        if (! $courier->is_verified) {
+            return back()->with('error', 'Akun kurir Anda belum diverifikasi oleh Admin.');
+        }
+
         $courier->update(['is_online' => ! $courier->is_online]);
 
         return back()->with('success', 'Status kurir sekarang: '.($courier->is_online ? 'Online' : 'Offline').'.');
@@ -57,7 +61,7 @@ class DashboardController extends Controller
     {
         try {
             $this->orderService->courierClaim($order, $request->user());
-        } catch (InvalidArgumentException $e) {
+        } catch (OrderException $e) {
             return back()->with('error', $e->getMessage());
         }
 
@@ -68,7 +72,7 @@ class DashboardController extends Controller
     {
         try {
             $updated = $this->orderService->courierAdvanceStatus($order, $request->user());
-        } catch (InvalidArgumentException $e) {
+        } catch (OrderException $e) {
             return back()->with('error', $e->getMessage());
         }
 

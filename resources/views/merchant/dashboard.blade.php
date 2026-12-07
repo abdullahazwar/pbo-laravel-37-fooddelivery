@@ -7,7 +7,12 @@
     {{-- Header & Open/Close Toggle --}}
     <div class="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-            <span class="text-xs font-bold uppercase tracking-wide text-[#F97316]">Dasbor Mitra Restoran</span>
+            <div class="flex items-center gap-2">
+                <span class="text-xs font-bold uppercase tracking-wide text-[#F97316]">Dasbor Mitra Restoran</span>
+                @if(!$restaurant->is_verified)
+                    <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">Menunggu Verifikasi Admin</span>
+                @endif
+            </div>
             <h1 class="text-2xl font-extrabold text-slate-900 mt-0.5">{{ $restaurant->name }}</h1>
             <p class="text-xs text-slate-500 mt-1">{{ $restaurant->address }} • Jam {{ $restaurant->open_time }} - {{ $restaurant->close_time }}</p>
         </div>
@@ -120,25 +125,51 @@
 
             <div class="divide-y divide-slate-100">
                 @foreach($menus as $menu)
-                    <div class="py-3 flex items-center justify-between gap-3">
-                        <div class="min-w-0">
-                            <p class="font-bold text-slate-900 text-sm">{{ $menu->name }}</p>
-                            <p class="text-xs text-slate-500">{{ $menu->category }} • <span class="text-[#F97316] font-bold">Rp {{ number_format($menu->price, 0, ',', '.') }}</span></p>
-                        </div>
-                        <div class="flex items-center gap-2 shrink-0">
-                            <form method="POST" action="{{ route('merchant.menus.toggle-stock', $menu) }}">
-                                @csrf
-                                <button type="submit"
-                                        class="px-3 py-1 rounded-full text-xs font-bold {{ $menu->is_available ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700' }}">
-                                    {{ $menu->is_available ? 'Tersedia' : 'Habis' }}
+                    <div class="py-3 space-y-2" x-data="{ editing: false }">
+                        <div class="flex items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <p class="font-bold text-slate-900 text-sm">{{ $menu->name }}</p>
+                                <p class="text-xs text-slate-500">{{ $menu->category }} • <span class="text-[#F97316] font-bold">Rp {{ number_format($menu->price, 0, ',', '.') }}</span></p>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <button type="button" @click="editing = !editing"
+                                        class="px-3 py-1 rounded-full text-xs font-bold border border-slate-200 text-slate-700 hover:bg-slate-50">
+                                    Edit
                                 </button>
-                            </form>
-                            <form method="POST" action="{{ route('merchant.menus.destroy', $menu) }}">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="px-2.5 py-1 rounded-full text-xs font-bold text-red-600 hover:bg-red-50">Hapus</button>
-                            </form>
+                                <form method="POST" action="{{ route('merchant.menus.toggle-stock', $menu) }}">
+                                    @csrf
+                                    <button type="submit"
+                                            class="px-3 py-1 rounded-full text-xs font-bold {{ $menu->is_available ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700' }}">
+                                        {{ $menu->is_available ? 'Tersedia' : 'Habis' }}
+                                    </button>
+                                </form>
+                                <form method="POST" action="{{ route('merchant.menus.destroy', $menu) }}">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="px-2.5 py-1 rounded-full text-xs font-bold text-red-600 hover:bg-red-50">Hapus</button>
+                                </form>
+                            </div>
                         </div>
+
+                        <form x-show="editing" x-cloak method="POST" action="{{ route('merchant.menus.update', $menu) }}" enctype="multipart/form-data"
+                              class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                            @csrf
+                            @method('PUT')
+                            <input type="text" name="name" value="{{ $menu->name }}" required placeholder="Nama Menu" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs">
+                            <input type="text" name="price" value="{{ $menu->price }}" required inputmode="numeric" placeholder="Harga" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs">
+                            <select name="category" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs">
+                                @foreach($menuCategories as $cat)
+                                    <option value="{{ $cat }}" {{ $menu->category === $cat ? 'selected' : '' }}>{{ $cat }}</option>
+                                @endforeach
+                            </select>
+                            <input type="url" name="image" value="{{ $menu->image }}" placeholder="URL Foto (http/https)" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs">
+                            <input type="file" name="image_file" accept="image/*" class="sm:col-span-2 rounded-xl border border-slate-300 bg-white px-3 py-1 text-xs">
+                            <input type="text" name="description" value="{{ $menu->description }}" placeholder="Deskripsi singkat" class="sm:col-span-2 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs">
+                            <div class="sm:col-span-2 flex justify-end gap-2">
+                                <button type="button" @click="editing = false" class="px-3.5 py-1.5 rounded-full border border-slate-300 text-slate-600 text-xs font-bold">Batal</button>
+                                <button type="submit" class="px-4 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Simpan Perubahan</button>
+                            </div>
+                        </form>
                     </div>
                 @endforeach
             </div>

@@ -103,7 +103,7 @@
                             <span class="px-2.5 py-0.5 rounded-full text-xs font-bold {{ $order->statusBadgeClass() }}">{{ $order->statusLabel() }}</span>
                         </td>
                         <td class="py-2.5">
-                            @if($order->isActive())
+                            @if(\App\Domain\Order\OrderStateMachine::canTransition($order->status, \App\Models\Order::STATUS_CANCELLED))
                                 <form method="POST" action="{{ route('admin.orders.cancel', $order) }}" class="flex items-center gap-1.5">
                                     @csrf
                                     <input type="text" name="reason" required placeholder="Alasan dispute" class="rounded-full border border-slate-300 px-2.5 py-1 text-xs w-36">

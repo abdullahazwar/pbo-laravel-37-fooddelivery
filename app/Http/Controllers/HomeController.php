@@ -161,10 +161,6 @@ class HomeController extends Controller
             ];
         }
 
-        return [
-            'address' => 'Jl. Ahmad Yani No. 12, Pringsewu',
-            'lat' => -5.3971400,
-            'lng' => 105.2667900,
-        ];
+        return config('delivery.default_location');
     }
 }

@@ -16,7 +16,9 @@
 
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-            <a href="{{ route('orders.index') }}" class="text-xs font-semibold text-slate-500 hover:text-[#F97316]">← Riwayat Pesanan</a>
+            @if(auth()->user()->isCustomer())
+                <a href="{{ route('orders.index') }}" class="text-xs font-semibold text-slate-500 hover:text-[#F97316]">← Riwayat Pesanan</a>
+            @endif
             <h1 class="text-2xl font-extrabold text-slate-900 mt-1">Pesanan #{{ $order->order_code }}</h1>
         </div>
         <span class="px-4 py-1.5 rounded-full text-xs font-bold"
@@ -61,11 +63,13 @@
             @endforeach
         </div>
 
-        <div x-show="status === 'pending_payment'" class="pt-3 border-t border-slate-100">
-            <a href="{{ route('orders.pay', $order) }}" class="inline-flex px-5 py-2.5 rounded-full bg-[#F97316] text-white text-sm font-bold hover:bg-orange-600">
-                Lanjutkan Pembayaran →
-            </a>
-        </div>
+        @if(auth()->user()->isCustomer())
+            <div x-show="status === 'pending_payment'" class="pt-3 border-t border-slate-100">
+                <a href="{{ route('orders.pay', $order) }}" class="inline-flex px-5 py-2.5 rounded-full bg-[#F97316] text-white text-sm font-bold hover:bg-orange-600">
+                    Lanjutkan Pembayaran →
+                </a>
+            </div>
+        @endif
     </div>
 
     {{-- Courier Card (when assigned) --}}

@@ -2,6 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Order\OrderStateMachine;
+use App\Domain\Payment\CashOnDeliveryPayment;
+use App\Exceptions\OrderException;
+use App\Models\Menu;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Restaurant;
@@ -10,7 +14,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
-use InvalidArgumentException;
 
 class OrderController extends Controller
 {
@@ -37,17 +40,45 @@ class OrderController extends Controller
         }
 
         $restaurant = Restaurant::findOrFail($cart['restaurant_id']);
+        if (! $restaurant->isAcceptingOrders()) {
+            return redirect()->route('home')->with('error', 'Restoran sedang tutup atau tidak tersedia saat ini.');
+        }
+
+        $defaultLoc = config('delivery.default_location');
         $loc = $request->session()->get('delivery_location', [
-            'address' => $request->user()->address ?? 'Jl. Ahmad Yani No. 12, Pringsewu',
-            'lat' => (float) ($request->user()->latitude ?? -5.3971400),
-            'lng' => (float) ($request->user()->longitude ?? 105.2667900),
+            'address' => $request->user()->address ?? $defaultLoc['address'],
+            'lat' => (float) ($request->user()->latitude ?? $defaultLoc['lat']),
+            'lng' => (float) ($request->user()->longitude ?? $defaultLoc['lng']),
         ]);
 
-        $items = array_values($cart['items']);
-        $subtotal = collect($items)->sum(fn ($i) => $i['price'] * $i['quantity']);
+        // S2: Refresh item names & prices live from DB so checkout always matches charged total
+        $rawItems = array_values($cart['items']);
+        $menus = Menu::where('restaurant_id', $restaurant->id)
+            ->whereIn('id', array_column($rawItems, 'menu_id'))
+            ->get()
+            ->keyBy('id');
+
+        $items = [];
+        foreach ($rawItems as $item) {
+            $menu = $menus->get($item['menu_id']);
+            if ($menu) {
+                $item['name'] = $menu->name;
+                $item['price'] = (int) $menu->price;
+                $items[] = $item;
+            }
+        }
+
+        if (empty($items)) {
+            $request->session()->forget('cart');
+
+            return redirect()->route('home')->with('error', 'Menu di keranjang sudah tidak tersedia.');
+        }
+
+        $subtotal = collect($items)->sum(fn (array $i): int => $i['price'] * $i['quantity']);
         $distanceKm = $restaurant->distanceKmFrom((float) $loc['lat'], (float) $loc['lng']);
         $deliveryFee = $restaurant->estimateDeliveryFee($distanceKm);
-        $serviceFee = OrderService::SERVICE_FEE;
+        $serviceFee = $this->orderService->getServiceFee();
+        $codMaxAmount = (new CashOnDeliveryPayment('cod'))->getMaxAmount();
 
         return view('orders.checkout', [
             'restaurant' => $restaurant,
@@ -59,7 +90,7 @@ class OrderController extends Controller
             'total' => $subtotal + $deliveryFee + $serviceFee,
             'location' => $loc,
             'paymentMethods' => Payment::METHODS,
-            'codMaxAmount' => Payment::COD_MAX_AMOUNT,
+            'codMaxAmount' => $codMaxAmount,
         ]);
     }
 
@@ -88,7 +119,7 @@ class OrderController extends Controller
                 array_values($cart['items']),
                 $validated
             );
-        } catch (InvalidArgumentException $e) {
+        } catch (OrderException $e) {
             return back()->withInput()->with('error', $e->getMessage());
         }
 
@@ -103,7 +134,7 @@ class OrderController extends Controller
 
     public function showPayment(Request $request, Order $order): View|RedirectResponse
     {
-        $this->authorizeOrderAccess($request, $order);
+        abort_unless((int) $order->customer_id === (int) $request->user()->id, 403);
 
         if ($order->status !== Order::STATUS_PENDING_PAYMENT) {
             return redirect()->route('orders.show', $order);
@@ -113,15 +144,20 @@ class OrderController extends Controller
 
         return view('orders.pay', [
             'order' => $order,
-            'webhookSignature' => $this->orderService->computeWebhookSignature($order->order_code, 'paid'),
+            'simulationEnabled' => (bool) config('services.payment_gateway.simulation_enabled') && app()->isLocal(),
         ]);
     }
 
     public function simulatePay(Request $request, Order $order): RedirectResponse
     {
-        $this->authorizeOrderAccess($request, $order);
+        abort_unless((bool) config('services.payment_gateway.simulation_enabled') && app()->isLocal(), 404);
+        abort_unless((int) $order->customer_id === (int) $request->user()->id, 403);
 
-        $this->orderService->markPaymentPaid($order);
+        try {
+            $this->orderService->markPaymentPaid($order);
+        } catch (OrderException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
         return redirect()->route('orders.show', $order)->with('success', 'Pembayaran berhasil diverifikasi! Pesanan diteruskan ke restoran.');
     }
@@ -131,24 +167,44 @@ class OrderController extends Controller
         $validated = $request->validate([
             'order_code' => ['required', 'string'],
             'status' => ['required', 'in:paid,failed'],
-            'gateway_reference' => ['nullable', 'string', 'max:100'],
+            'amount' => ['required', 'integer', 'min:1'],
+            'gateway_reference' => ['required', 'string', 'max:100'],
             'signature' => ['required', 'string'],
         ]);
 
-        if (! $this->orderService->verifyWebhookSignature(
-            $validated['order_code'],
-            $validated['status'],
-            $validated['signature']
-        )) {
+        try {
+            $valid = $this->orderService->verifyWebhookSignature(
+                $validated['order_code'],
+                $validated['status'],
+                (int) $validated['amount'],
+                $validated['gateway_reference'],
+                $validated['signature']
+            );
+        } catch (OrderException $e) {
+            return response()->json(['message' => $e->getMessage()], 500);
+        }
+
+        if (! $valid) {
             return response()->json(['message' => 'Invalid signature'], 401);
         }
 
-        $order = Order::where('order_code', $validated['order_code'])->firstOrFail();
+        $order = Order::where('order_code', $validated['order_code'])->with('payment')->firstOrFail();
 
-        if ($validated['status'] === 'paid') {
-            $order = $this->orderService->markPaymentPaid($order, $validated['gateway_reference'] ?? null);
-        } else {
-            $order = $this->orderService->cancelOrder($order, 'Pembayaran gagal atau kedaluwarsa.');
+        try {
+            if ($validated['status'] === 'paid') {
+                $order = $this->orderService->markPaymentPaid(
+                    $order,
+                    $validated['gateway_reference'],
+                    (int) $validated['amount']
+                );
+            } elseif (
+                $order->status === Order::STATUS_PENDING_PAYMENT
+                && OrderStateMachine::canTransition($order->status, Order::STATUS_CANCELLED)
+            ) {
+                $order = $this->orderService->cancelOrder($order, 'Pembayaran gagal atau kedaluwarsa.');
+            }
+        } catch (OrderException $e) {
+            return response()->json(['message' => $e->getMessage()], 409);
         }
 
         return response()->json([
@@ -190,13 +246,17 @@ class OrderController extends Controller
 
     public function cancel(Request $request, Order $order): RedirectResponse
     {
-        $this->authorizeOrderAccess($request, $order);
+        abort_unless((int) $order->customer_id === (int) $request->user()->id, 403);
 
         if (! in_array($order->status, [Order::STATUS_PENDING_PAYMENT, Order::STATUS_WAITING_MERCHANT], true)) {
             return back()->with('error', 'Pesanan yang sudah diproses tidak dapat dibatalkan oleh pelanggan.');
         }
 
-        $this->orderService->cancelOrder($order, 'Dibatalkan oleh pelanggan.');
+        try {
+            $this->orderService->cancelOrder($order, 'Dibatalkan oleh pelanggan.');
+        } catch (OrderException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
         return redirect()->route('orders.show', $order)->with('success', 'Pesanan dibatalkan.');
     }

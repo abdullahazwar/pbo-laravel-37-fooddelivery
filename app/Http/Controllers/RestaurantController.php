@@ -15,10 +15,11 @@ class RestaurantController extends Controller
             ->with(['menus' => fn ($q) => $q->orderBy('category')->orderBy('name')])
             ->firstOrFail();
 
+        $defaultLoc = config('delivery.default_location');
         $loc = $request->session()->get('delivery_location', [
-            'address' => $request->user()?->address ?? 'Jl. Ahmad Yani No. 12, Pringsewu',
-            'lat' => (float) ($request->user()?->latitude ?? -5.3971400),
-            'lng' => (float) ($request->user()?->longitude ?? 105.2667900),
+            'address' => $request->user()?->address ?? $defaultLoc['address'],
+            'lat' => (float) ($request->user()?->latitude ?? $defaultLoc['lat']),
+            'lng' => (float) ($request->user()?->longitude ?? $defaultLoc['lng']),
         ]);
 
         $distanceKm = $restaurant->distanceKmFrom((float) $loc['lat'], (float) $loc['lng']);

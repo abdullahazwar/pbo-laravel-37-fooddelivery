@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class AuthController extends Controller
@@ -54,25 +55,27 @@ class AuthController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:120', 'unique:users,email'],
             'phone' => ['required', 'string', 'max:30'],
-            'password' => ['required', 'string', 'min:6', 'confirmed'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
             'role' => ['required', 'in:customer,merchant,courier'],
             'restaurant_name' => ['required_if:role,merchant', 'nullable', 'string', 'max:120'],
-            'restaurant_category' => ['nullable', 'string', 'max:60'],
+            'restaurant_category' => ['nullable', Rule::in(Restaurant::CATEGORIES)],
             'restaurant_address' => ['required_if:role,merchant', 'nullable', 'string', 'max:255'],
         ]);
 
+        $defaultLoc = config('delivery.default_location');
         $role = $validated['role'];
+
         $user = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'phone' => $validated['phone'],
             'password' => Hash::make($validated['password']),
             'role' => $role,
-            'address' => $validated['restaurant_address'] ?? 'Jl. Ahmad Yani No. 12',
-            'latitude' => -5.3971400,
-            'longitude' => 105.2667900,
-            'is_online' => $role === User::ROLE_COURIER,
-            'is_verified' => true,
+            'address' => $validated['restaurant_address'] ?? $defaultLoc['address'],
+            'latitude' => $defaultLoc['lat'],
+            'longitude' => $defaultLoc['lng'],
+            'is_online' => false,
+            'is_verified' => $role === User::ROLE_CUSTOMER,
         ]);
 
         if ($role === User::ROLE_MERCHANT) {
@@ -81,17 +84,18 @@ class AuthController extends Controller
                 'user_id' => $user->id,
                 'name' => $name,
                 'slug' => Str::slug($name).'-'.Str::lower(Str::random(4)),
-                'category' => $validated['restaurant_category'] ?? 'Nasi & Lauk',
+                'category' => $validated['restaurant_category'] ?? Restaurant::CATEGORIES[0],
                 'address' => $validated['restaurant_address'],
                 'phone' => $validated['phone'],
-                'latitude' => -5.3971400,
-                'longitude' => 105.2667900,
+                'latitude' => $defaultLoc['lat'],
+                'longitude' => $defaultLoc['lng'],
                 'is_open' => true,
-                'is_verified' => true,
+                'is_verified' => false,
             ]);
         }
 
         Auth::login($user);
+        $request->session()->regenerate();
 
         return $this->redirectByRole($user);
     }

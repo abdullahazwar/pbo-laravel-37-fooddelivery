@@ -24,7 +24,7 @@ return new class extends Migration
             $table->string('open_time', 10)->default('08:00');
             $table->string('close_time', 10)->default('22:00');
             $table->boolean('is_open')->default(true)->index();
-            $table->boolean('is_verified')->default(true)->index();
+            $table->boolean('is_verified')->default(false)->index();
             $table->timestamps();
         });
 

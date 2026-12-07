@@ -32,5 +32,7 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <env name="PAYMENT_WEBHOOK_SECRET" value="whsec_testing_antarrasa_secret_2026"/>
+        <env name="PAYMENT_SIMULATION" value="false"/>
     </php>
 </phpunit>

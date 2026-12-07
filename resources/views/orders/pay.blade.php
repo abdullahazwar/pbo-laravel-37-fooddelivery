@@ -20,14 +20,26 @@
             <p class="text-[11px] text-slate-400">Ref: {{ $order->payment->gateway_reference }}</p>
         </div>
 
+        <p class="text-xs text-slate-500 leading-relaxed">
+            Selesaikan pembayaran sesuai nominal tepat di atas melalui kanal <strong>{{ $order->payment->methodLabel() }}</strong>.
+            Status pesanan akan otomatis diteruskan ke restoran setelah callback resmi Payment Gateway terverifikasi.
+        </p>
+
         <div class="space-y-2.5">
-            <form method="POST" action="{{ route('orders.pay.simulate', $order) }}">
-                @csrf
-                <button type="submit"
-                        class="w-full py-3 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow transition">
-                    ✓ Konfirmasi Pembayaran Berhasil (Simulasi Gateway)
-                </button>
-            </form>
+            @if(!empty($simulationEnabled))
+                <form method="POST" action="{{ route('orders.pay.simulate', $order) }}">
+                    @csrf
+                    <button type="submit"
+                            class="w-full py-3 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow transition">
+                        ✓ Konfirmasi Pembayaran Berhasil (Mode Simulasi Lokal)
+                    </button>
+                </form>
+            @endif
+
+            <a href="{{ route('orders.show', $order) }}"
+               class="block w-full py-2.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+                Lihat Status Pesanan
+            </a>
 
             <form method="POST" action="{{ route('orders.cancel', $order) }}">
                 @csrf
@@ -35,12 +47,6 @@
                     Batalkan Pesanan
                 </button>
             </form>
-        </div>
-
-        <div class="text-left p-3 rounded-xl bg-slate-900 text-slate-200 text-[11px] font-mono overflow-x-auto">
-            <p class="text-slate-400 mb-1"># Webhook Endpoint (HMAC-SHA256 Verified):</p>
-            <p>POST {{ route('api.payments.webhook') }}</p>
-            <p>{"order_code":"{{ $order->order_code }}","status":"paid","signature":"{{ $webhookSignature }}"}</p>
         </div>
     </div>
 </div>

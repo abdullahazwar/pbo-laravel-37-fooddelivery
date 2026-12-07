@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exceptions\OrderException;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Restaurant;
@@ -56,7 +57,11 @@ class DashboardController extends Controller
             'reason' => ['required', 'string', 'max:255'],
         ]);
 
-        $this->orderService->cancelOrder($order, '[Admin] '.$validated['reason']);
+        try {
+            $this->orderService->cancelOrder($order, '[Admin] '.$validated['reason']);
+        } catch (OrderException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
         return back()->with('success', "Pesanan {$order->order_code} dibatalkan dan refund diproses bila non-tunai.");
     }

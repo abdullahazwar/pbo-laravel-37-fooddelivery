@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Merchant;
 
+use App\Exceptions\OrderException;
 use App\Http\Controllers\Controller;
 use App\Models\Menu;
 use App\Models\Order;
@@ -9,8 +10,8 @@ use App\Models\Restaurant;
 use App\Services\OrderService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
-use InvalidArgumentException;
 
 class DashboardController extends Controller
 {
@@ -53,13 +54,13 @@ class DashboardController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
-            'category' => ['required', 'string', 'max:60'],
+            'category' => ['required', Rule::in(Restaurant::CATEGORIES)],
             'description' => ['nullable', 'string', 'max:500'],
             'address' => ['required', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:30'],
-            'open_time' => ['required', 'string', 'max:10'],
-            'close_time' => ['required', 'string', 'max:10'],
-            'cover_image' => ['nullable', 'url', 'max:500'],
+            'open_time' => ['required', 'date_format:H:i'],
+            'close_time' => ['required', 'date_format:H:i'],
+            'cover_image' => ['nullable', 'url:http,https', 'max:500'],
         ]);
 
         $restaurant->update($validated);
@@ -72,23 +73,8 @@ class DashboardController extends Controller
         $restaurant = $request->user()->restaurant;
         abort_unless($restaurant, 404);
 
-        $rawPrice = preg_replace('/[^0-9]/', '', (string) $request->input('price', ''));
-        $request->merge(['price' => $rawPrice !== '' ? (int) $rawPrice : null]);
-
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:120'],
-            'price' => ['required', 'integer', 'min:500'],
-            'category' => ['required', 'string', 'max:60'],
-            'description' => ['nullable', 'string', 'max:500'],
-            'image' => ['nullable', 'url', 'max:2048'],
-            'image_file' => ['nullable', 'image', 'max:2048'],
-        ]);
-
-        $imageUrl = $validated['image'] ?? null;
-        if ($request->hasFile('image_file')) {
-            $path = $request->file('image_file')->store('menus', 'public');
-            $imageUrl = asset('storage/'.$path);
-        }
+        $validated = $this->validateMenuPayload($request);
+        $imageUrl = $this->resolveMenuImage($request, $validated['image'] ?? null);
 
         $restaurant->menus()->create([
             'name' => $validated['name'],
@@ -100,6 +86,24 @@ class DashboardController extends Controller
         ]);
 
         return back()->with('success', "Menu \"{$validated['name']}\" berhasil ditambahkan dan langsung tampil untuk pelanggan.");
+    }
+
+    public function updateMenu(Request $request, Menu $menu): RedirectResponse
+    {
+        abort_unless((int) $menu->restaurant_id === (int) $request->user()->restaurant?->id, 403);
+
+        $validated = $this->validateMenuPayload($request);
+        $imageUrl = $this->resolveMenuImage($request, $validated['image'] ?? $menu->image);
+
+        $menu->update([
+            'name' => $validated['name'],
+            'price' => $validated['price'],
+            'category' => $validated['category'],
+            'description' => $validated['description'] ?? null,
+            'image' => $imageUrl,
+        ]);
+
+        return back()->with('success', "Menu \"{$validated['name']}\" berhasil diperbarui.");
     }
 
     public function toggleMenuStock(Request $request, Menu $menu): RedirectResponse
@@ -126,7 +130,7 @@ class DashboardController extends Controller
 
         try {
             $this->orderService->merchantAccept($order);
-        } catch (InvalidArgumentException $e) {
+        } catch (OrderException $e) {
             return back()->with('error', $e->getMessage());
         }
 
@@ -143,10 +147,36 @@ class DashboardController extends Controller
 
         try {
             $this->orderService->merchantReject($order, $validated['reject_reason']);
-        } catch (InvalidArgumentException $e) {
+        } catch (OrderException $e) {
             return back()->with('error', $e->getMessage());
         }
 
         return back()->with('success', "Pesanan {$order->order_code} ditolak dan refund dicatat jika non-tunai.");
+    }
+
+    private function validateMenuPayload(Request $request): array
+    {
+        $rawPrice = preg_replace('/[^0-9]/', '', (string) $request->input('price', ''));
+        $request->merge(['price' => $rawPrice !== '' ? (int) $rawPrice : null]);
+
+        return $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'price' => ['required', 'integer', 'min:500'],
+            'category' => ['required', Rule::in(Menu::CATEGORIES)],
+            'description' => ['nullable', 'string', 'max:500'],
+            'image' => ['nullable', 'url:http,https', 'max:2048'],
+            'image_file' => ['nullable', 'image', 'max:2048'],
+        ]);
+    }
+
+    private function resolveMenuImage(Request $request, ?string $fallbackUrl): ?string
+    {
+        if ($request->hasFile('image_file')) {
+            $path = $request->file('image_file')->store('menus', 'public');
+
+            return asset('storage/'.$path);
+        }
+
+        return $fallbackUrl;
     }
 }

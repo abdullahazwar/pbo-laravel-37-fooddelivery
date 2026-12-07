@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Interfaces\DeliveryFeeCalculatorInterface;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -78,11 +80,36 @@ class Restaurant extends Model
 
     public function estimateDeliveryFee(float $distanceKm): int
     {
-        $base = 4000;
-        $perKm = 2500;
-        $fee = $base + (int) ceil(max(0, $distanceKm - 1) * $perKm);
+        return app(DeliveryFeeCalculatorInterface::class)->estimate($distanceKm);
+    }
 
-        return (int) (ceil($fee / 1000) * 1000);
+    public function isWithinOperatingHours(?CarbonInterface $at = null): bool
+    {
+        $open = trim((string) $this->open_time);
+        $close = trim((string) $this->close_time);
+        if ($open === '' || $close === '') {
+            return true;
+        }
+
+        $current = ($at ?? now())->format('H:i');
+        if ($open <= $close) {
+            return $current >= $open && $current <= $close;
+        }
+
+        return $current >= $open || $current <= $close;
+    }
+
+    public function isAcceptingOrders(?CarbonInterface $at = null): bool
+    {
+        if (! $this->is_open || ! $this->is_verified) {
+            return false;
+        }
+
+        if (config('delivery.enforce_operating_hours', false)) {
+            return $this->isWithinOperatingHours($at);
+        }
+
+        return true;
     }
 
     public function estimateMinutes(float $distanceKm): string

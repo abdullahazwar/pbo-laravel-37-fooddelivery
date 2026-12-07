@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'payment_gateway' => [
+        'webhook_secret' => env('PAYMENT_WEBHOOK_SECRET'),
+        'simulation_enabled' => (bool) env('PAYMENT_SIMULATION', false),
+    ],
+
 ];
