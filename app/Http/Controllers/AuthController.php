@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Interfaces\WalletLedgerInterface;
 use App\Models\Restaurant;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -14,6 +15,8 @@ use Illuminate\View\View;
 
 class AuthController extends Controller
 {
+    public function __construct(private readonly WalletLedgerInterface $walletService) {}
+
     public function showLogin(): View
     {
         return view('auth.login');
@@ -29,6 +32,16 @@ class AuthController extends Controller
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             return back()->withErrors([
                 'email' => 'Email atau kata sandi tidak sesuai.',
+            ])->onlyInput('email');
+        }
+
+        if ($request->user()->is_suspended) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return back()->withErrors([
+                'email' => 'Akun Anda sedang ditangguhkan (suspended) oleh Admin.',
             ])->onlyInput('email');
         }
 
@@ -57,6 +70,7 @@ class AuthController extends Controller
             'phone' => ['required', 'string', 'max:30'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'role' => ['required', 'in:customer,merchant,courier'],
+            'vehicle_plate' => ['nullable', 'string', 'max:30'],
             'restaurant_name' => ['required_if:role,merchant', 'nullable', 'string', 'max:120'],
             'restaurant_category' => ['nullable', Rule::in(Restaurant::CATEGORIES)],
             'restaurant_address' => ['required_if:role,merchant', 'nullable', 'string', 'max:255'],
@@ -74,9 +88,13 @@ class AuthController extends Controller
             'address' => $validated['restaurant_address'] ?? $defaultLoc['address'],
             'latitude' => $defaultLoc['lat'],
             'longitude' => $defaultLoc['lng'],
+            'vehicle_plate' => $role === User::ROLE_COURIER ? ($validated['vehicle_plate'] ?? 'BE 1000 AR') : null,
             'is_online' => false,
             'is_verified' => $role === User::ROLE_CUSTOMER,
+            'is_suspended' => false,
         ]);
+
+        $this->walletService->getOrCreateUserWallet($user);
 
         if ($role === User::ROLE_MERCHANT) {
             $name = $validated['restaurant_name'];

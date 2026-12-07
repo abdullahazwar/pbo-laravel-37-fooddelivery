@@ -21,6 +21,7 @@ Route::post('/api/location', [HomeController::class, 'updateLocation'])->name('a
 
 Route::get('/api/cart', [CartController::class, 'show'])->name('api.cart.show');
 Route::post('/api/cart/add', [CartController::class, 'add'])->name('api.cart.add');
+Route::post('/api/cart/voucher', [CartController::class, 'applyVoucher'])->name('api.cart.voucher');
 Route::patch('/api/cart/{menuId}', [CartController::class, 'update'])->name('api.cart.update');
 Route::delete('/api/cart', [CartController::class, 'clear'])->name('api.cart.clear');
 
@@ -39,25 +40,35 @@ Route::middleware('guest')->group(function (): void {
 
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
-// Shared Order Detail & Live Polling (authorized per order participant/admin)
+// Shared Order Detail, Real-Time SSE Stream, JSON Status & In-App Chat (authorized per order participant/admin)
 Route::middleware('auth')->group(function (): void {
     Route::get('/orders/{order}', [OrderController::class, 'show'])->whereNumber('order')->name('orders.show');
     Route::get('/orders/{order}/status', [OrderController::class, 'statusJson'])->whereNumber('order')->name('orders.status');
+    Route::get('/orders/{order}/stream', [OrderController::class, 'stream'])->whereNumber('order')->name('orders.stream');
+    Route::post('/orders/{order}/messages', [OrderController::class, 'sendMessage'])
+        ->whereNumber('order')
+        ->middleware('throttle:30,1')
+        ->name('orders.messages.store');
 });
 
-// Customer-Only Checkout & Order Actions (RBAC: customer)
+// Customer-Only Checkout, Wallet, Rating & Dispute Actions (RBAC: customer)
 Route::middleware(['auth', 'role:customer'])->group(function (): void {
     Route::get('/checkout', [OrderController::class, 'checkout'])->name('checkout');
     Route::post('/orders', [OrderController::class, 'store'])->middleware('throttle:10,1')->name('orders.store');
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
+    Route::post('/wallet/topup', [OrderController::class, 'topUpWallet'])->name('wallet.topup');
     Route::get('/orders/{order}/pay', [OrderController::class, 'showPayment'])->whereNumber('order')->name('orders.pay');
     Route::post('/orders/{order}/pay/simulate', [OrderController::class, 'simulatePay'])->whereNumber('order')->name('orders.pay.simulate');
     Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])->whereNumber('order')->name('orders.cancel');
+    Route::post('/orders/{order}/review', [OrderController::class, 'submitReview'])->whereNumber('order')->name('orders.review');
+    Route::post('/orders/{order}/dispute', [OrderController::class, 'reportDispute'])->whereNumber('order')->name('orders.dispute');
 });
 
-// Merchant Dashboard (RBAC: merchant)
+// Merchant Dashboard & Real-Time Queue (RBAC: merchant)
 Route::middleware(['auth', 'role:merchant'])->prefix('merchant')->name('merchant.')->group(function (): void {
     Route::get('/dashboard', [MerchantDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/live', [MerchantDashboardController::class, 'liveJson'])->name('live');
+    Route::get('/stream', [MerchantDashboardController::class, 'stream'])->name('stream');
     Route::post('/toggle-open', [MerchantDashboardController::class, 'toggleOpen'])->name('toggle-open');
     Route::put('/profile', [MerchantDashboardController::class, 'updateProfile'])->name('profile.update');
     Route::post('/menus', [MerchantDashboardController::class, 'storeMenu'])->name('menus.store');
@@ -65,21 +76,36 @@ Route::middleware(['auth', 'role:merchant'])->prefix('merchant')->name('merchant
     Route::post('/menus/{menu}/toggle-stock', [MerchantDashboardController::class, 'toggleMenuStock'])->name('menus.toggle-stock');
     Route::delete('/menus/{menu}', [MerchantDashboardController::class, 'destroyMenu'])->name('menus.destroy');
     Route::post('/orders/{order}/accept', [MerchantDashboardController::class, 'acceptOrder'])->name('orders.accept');
+    Route::post('/orders/{order}/ready', [MerchantDashboardController::class, 'markOrderReady'])->name('orders.ready');
     Route::post('/orders/{order}/reject', [MerchantDashboardController::class, 'rejectOrder'])->name('orders.reject');
+    Route::post('/withdraw', [MerchantDashboardController::class, 'withdraw'])->name('withdraw');
 });
 
-// Courier Dashboard (RBAC: courier)
+// Courier Dashboard, Dispatch Timer, GPS Stream & Earnings Wallet (RBAC: courier)
 Route::middleware(['auth', 'role:courier'])->prefix('courier')->name('courier.')->group(function (): void {
     Route::get('/dashboard', [CourierDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/live', [CourierDashboardController::class, 'liveJson'])->name('live');
+    Route::get('/stream', [CourierDashboardController::class, 'stream'])->name('stream');
     Route::post('/toggle-online', [CourierDashboardController::class, 'toggleOnline'])->name('toggle-online');
+    Route::post('/location', [CourierDashboardController::class, 'updateLocation'])->name('location');
     Route::post('/orders/{order}/claim', [CourierDashboardController::class, 'claimOrder'])->name('orders.claim');
+    Route::post('/orders/{order}/reject', [CourierDashboardController::class, 'rejectOffer'])->name('orders.reject');
     Route::post('/orders/{order}/advance', [CourierDashboardController::class, 'advanceOrder'])->name('orders.advance');
+    Route::post('/withdraw', [CourierDashboardController::class, 'withdraw'])->name('withdraw');
 });
 
-// Admin Dashboard (RBAC: admin)
+// Admin Backoffice, Live Monitor, Tariff/Commission Settings, Vouchers & Dispute Resolution (RBAC: admin)
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function (): void {
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/live', [AdminDashboardController::class, 'liveJson'])->name('live');
+    Route::get('/stream', [AdminDashboardController::class, 'stream'])->name('stream');
     Route::post('/restaurants/{restaurant}/toggle-verify', [AdminDashboardController::class, 'toggleVerifyRestaurant'])->name('restaurants.toggle-verify');
+    Route::post('/restaurants/{restaurant}/toggle-suspend', [AdminDashboardController::class, 'toggleSuspendRestaurant'])->name('restaurants.toggle-suspend');
     Route::post('/couriers/{user}/toggle-verify', [AdminDashboardController::class, 'toggleVerifyCourier'])->name('couriers.toggle-verify');
+    Route::post('/couriers/{user}/toggle-suspend', [AdminDashboardController::class, 'toggleSuspendCourier'])->name('couriers.toggle-suspend');
+    Route::post('/settings', [AdminDashboardController::class, 'updateSettings'])->name('settings.update');
+    Route::post('/vouchers', [AdminDashboardController::class, 'storeVoucher'])->name('vouchers.store');
+    Route::post('/vouchers/{voucher}/toggle', [AdminDashboardController::class, 'toggleVoucher'])->name('vouchers.toggle');
+    Route::post('/disputes/{dispute}/resolve', [AdminDashboardController::class, 'resolveDispute'])->name('disputes.resolve');
     Route::post('/orders/{order}/cancel', [AdminDashboardController::class, 'cancelDispute'])->name('orders.cancel');
 });

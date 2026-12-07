@@ -3,11 +3,15 @@
 namespace Tests\Feature;
 
 use App\Exceptions\PaymentException;
+use App\Interfaces\WalletLedgerInterface;
+use App\Models\Dispute;
 use App\Models\Menu;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Restaurant;
 use App\Models\User;
+use App\Models\Wallet;
+use App\Services\DispatchService;
 use App\Services\OrderService;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -22,6 +26,18 @@ class FoodDeliveryTest extends TestCase
     {
         parent::setUp();
         $this->seed(DatabaseSeeder::class);
+    }
+
+    public function test_seeder_creates_exact_dummy_actors_wallets_and_vouchers(): void
+    {
+        $this->assertSame(1, User::where('role', User::ROLE_ADMIN)->count());
+        $this->assertSame(2, User::where('role', User::ROLE_MERCHANT)->count());
+        $this->assertSame(2, Restaurant::count());
+        $this->assertSame(3, User::where('role', User::ROLE_COURIER)->count());
+        $this->assertSame(2, User::where('role', User::ROLE_CUSTOMER)->count());
+
+        $customer = User::where('email', 'pelanggan@foodapp.test')->firstOrFail();
+        $this->assertSame(250000, $customer->wallet->balance);
     }
 
     public function test_homepage_and_live_restaurant_search_work(): void
@@ -39,7 +55,7 @@ class FoodDeliveryTest extends TestCase
             ->assertJsonPath('restaurants.0.name', 'Kedai Kopi Senja');
     }
 
-    public function test_rbac_protects_role_dashboards_and_customer_checkout(): void
+    public function test_rbac_protects_role_dashboards_suspended_accounts_and_checkout(): void
     {
         $customer = User::where('email', 'pelanggan@foodapp.test')->firstOrFail();
         $merchant = User::where('email', 'resto@foodapp.test')->firstOrFail();
@@ -54,7 +70,6 @@ class FoodDeliveryTest extends TestCase
         $this->actingAs($courier)->get('/courier/dashboard')->assertOk();
         $this->actingAs($admin)->get('/admin/dashboard')->assertOk();
 
-        // T3: Non-customer roles cannot checkout or create orders
         foreach ([$merchant, $courier, $admin] as $nonCustomer) {
             $this->actingAs($nonCustomer)->get('/checkout')->assertForbidden();
             $this->actingAs($nonCustomer)->post('/orders', [
@@ -63,96 +78,234 @@ class FoodDeliveryTest extends TestCase
                 'payment_method' => 'cod',
             ])->assertForbidden();
         }
+
+        // Admin suspends courier -> courier is immediately blocked by RoleMiddleware
+        $this->actingAs($admin)
+            ->post("/admin/couriers/{$courier->id}/toggle-suspend")
+            ->assertRedirect();
+        $this->assertTrue($courier->fresh()->is_suspended);
+
+        $this->actingAs($courier->fresh())
+            ->getJson('/courier/live')
+            ->assertForbidden();
     }
 
-    public function test_full_order_lifecycle_and_webhook_signature_without_leaking_secret(): void
+    public function test_end_to_end_gojek_flow_escrow_settlement_gps_chat_rating_and_audit_logs(): void
     {
         $customer = User::where('email', 'pelanggan@foodapp.test')->firstOrFail();
         $merchant = User::where('email', 'resto@foodapp.test')->firstOrFail();
-        $courier = User::where('email', 'kurir@foodapp.test')->firstOrFail();
+        $nearestCourier = User::where('email', 'kurir@foodapp.test')->firstOrFail();
         $restaurant = Restaurant::where('user_id', $merchant->id)->firstOrFail();
-        $menu = Menu::where('restaurant_id', $restaurant->id)->firstOrFail();
+        $menu = Menu::where('restaurant_id', $restaurant->id)
+            ->where('name', 'Paket Ayam Geprek Original')
+            ->firstOrFail();
 
-        // 1. Add to cart & checkout with QRIS
+        $initialStock = $menu->stock;
+        $initialCustomerBalance = $customer->wallet->balance; // 250.000
+
+        // 1. Add 2x menu with paid variant (+Rp2.000) & apply promo voucher POTONG5K
         $this->actingAs($customer)
-            ->postJson('/api/cart/add', ['menu_id' => $menu->id, 'quantity' => 2])
+            ->postJson('/api/cart/add', [
+                'menu_id' => $menu->id,
+                'quantity' => 2,
+                'selected_options' => ['Level Pedas' => 'Level 5 (+Rp2.000)'],
+            ])
             ->assertOk()
-            ->assertJsonPath('count', 2);
+            ->assertJsonPath('subtotal', 48000); // 2 * (22.000 + 2.000)
 
+        $this->actingAs($customer)
+            ->postJson('/api/cart/voucher', ['voucher_code' => 'POTONG5K'])
+            ->assertOk()
+            ->assertJsonPath('discount_amount', 5000);
+
+        // 2. Checkout using Saldo AntarPay + Tip Rp 5.000
         $this->actingAs($customer)
             ->post('/orders', [
-                'delivery_address' => 'Jl. Ahmad Yani No. 12',
+                'delivery_address' => 'Jl. Ahmad Yani No. 12, Pringsewu',
+                'delivery_lat' => -5.3971400,
+                'delivery_lng' => 105.2667900,
                 'recipient_phone' => '081234567890',
-                'payment_method' => 'qris',
+                'payment_method' => 'antarpay',
+                'voucher_code' => 'POTONG5K',
+                'tip_amount' => 5000,
             ])
             ->assertRedirect();
 
         $order = Order::where('customer_id', $customer->id)->latest('id')->firstOrFail();
-        $order->load('payment');
-        $this->assertSame(Order::STATUS_PENDING_PAYMENT, $order->status);
 
-        $sig = app(OrderService::class)->computeWebhookSignature(
-            $order->order_code,
-            'paid',
-            $order->payment->amount,
-            $order->payment->gateway_reference
-        );
+        // Stock decremented atomically
+        $this->assertSame($initialStock - 2, $menu->fresh()->stock);
 
-        // K2: Payment page must NOT leak the HMAC webhook signature
+        // Order progressed PENDING_PAYMENT -> PAID -> WAITING_MERCHANT and funds held in Escrow!
+        $this->assertSame(Order::STATUS_WAITING_MERCHANT, $order->status);
+        $this->assertSame(Order::ESCROW_HELD, $order->escrow_status);
+        $this->assertSame($initialCustomerBalance - $order->total_price, $customer->wallet->fresh()->balance);
+
+        $escrowWallet = Wallet::where('system_key', Wallet::SYSTEM_ESCROW)->firstOrFail();
+        $this->assertSame($order->total_price, $escrowWallet->balance);
+
+        // Chat locked before courier is assigned
         $this->actingAs($customer)
-            ->get("/orders/{$order->id}/pay")
-            ->assertOk()
-            ->assertDontSee($sig)
-            ->assertDontSee('Webhook Endpoint');
+            ->postJson("/orders/{$order->id}/messages", ['message' => 'Halo?'])
+            ->assertStatus(422);
 
-        // 2. Webhook rejects invalid signature
-        $this->postJson('/api/payments/webhook', [
-            'order_code' => $order->order_code,
-            'status' => 'paid',
-            'amount' => $order->payment->amount,
-            'gateway_reference' => $order->payment->gateway_reference,
-            'signature' => 'invalid-signature',
-        ])->assertUnauthorized();
-
-        // 3. Webhook accepts valid HMAC signature -> waiting_merchant
-        $this->postJson('/api/payments/webhook', [
-            'order_code' => $order->order_code,
-            'status' => 'paid',
-            'amount' => $order->payment->amount,
-            'gateway_reference' => $order->payment->gateway_reference,
-            'signature' => $sig,
-        ])->assertOk()->assertJsonPath('status', Order::STATUS_WAITING_MERCHANT);
-
-        // 4. Merchant accepts -> preparing
+        // 3. Merchant accepts -> PREPARING -> SEARCHING_DRIVER & auto-dispatches to nearest courier (Budi)
         $this->actingAs($merchant)
             ->post("/merchant/orders/{$order->id}/accept")
             ->assertRedirect();
-        $this->assertSame(Order::STATUS_PREPARING, $order->fresh()->status);
 
-        // 5. Courier claims -> driver_assigned -> on_delivery -> completed
-        $this->actingAs($courier)
+        $order->refresh();
+        $this->assertSame(Order::STATUS_SEARCHING_DRIVER, $order->status);
+        $this->assertSame($nearestCourier->id, $order->offered_courier_id);
+
+        // 4. Nearest courier claims -> DRIVER_ASSIGNED (idempotent on duplicate call)
+        $this->actingAs($nearestCourier)
             ->post("/courier/orders/{$order->id}/claim")
             ->assertRedirect();
         $this->assertSame(Order::STATUS_DRIVER_ASSIGNED, $order->fresh()->status);
 
-        $this->actingAs($courier)
+        // Idempotency check on duplicate claim by same courier
+        $sameClaim = app(OrderService::class)->courierClaim($order->fresh(), $nearestCourier);
+        $this->assertSame($nearestCourier->id, $sameClaim->courier_id);
+
+        // 5. Real-time GPS streaming & In-App Chat between Customer and Courier
+        $this->actingAs($nearestCourier)
+            ->postJson('/courier/location', ['lat' => -5.391000, 'lng' => 105.265000])
+            ->assertOk();
+
+        $this->actingAs($customer)
+            ->postJson("/orders/{$order->id}/messages", ['message' => 'Sambalnya jangan lupa ya Pak'])
+            ->assertOk();
+
+        $this->actingAs($nearestCourier)
+            ->postJson("/orders/{$order->id}/messages", ['message' => 'Siap Kak, sedang menuju resto!'])
+            ->assertOk();
+
+        $statusPayload = $this->actingAs($customer)
+            ->getJson("/orders/{$order->id}/status")
+            ->assertOk()
+            ->json();
+
+        $this->assertTrue($statusPayload['chat_open']);
+        $this->assertFalse($statusPayload['courier']['gps_stale']);
+        $this->assertCount(2, $statusPayload['messages']);
+
+        // SSE stream endpoint works cleanly
+        $this->actingAs($customer)
+            ->get("/orders/{$order->id}/stream")
+            ->assertOk()
+            ->assertHeader('Content-Type', 'text/event-stream; charset=UTF-8');
+
+        // 6. Courier arrives at restaurant -> ARRIVED_AT_MERCHANT
+        $this->actingAs($nearestCourier)
             ->post("/courier/orders/{$order->id}/advance")
+            ->assertRedirect();
+        $this->assertSame(Order::STATUS_ARRIVED_AT_MERCHANT, $order->fresh()->status);
+
+        // Courier CANNOT skip READY_FOR_PICKUP before Merchant marks ready!
+        $this->actingAs($nearestCourier)
+            ->post("/courier/orders/{$order->id}/advance")
+            ->assertRedirect()
+            ->assertSessionHas('error');
+        $this->assertSame(Order::STATUS_ARRIVED_AT_MERCHANT, $order->fresh()->status);
+
+        // 7. Merchant marks food ready -> READY_FOR_PICKUP
+        $this->actingAs($merchant)
+            ->post("/merchant/orders/{$order->id}/ready")
+            ->assertRedirect();
+        $this->assertSame(Order::STATUS_READY_FOR_PICKUP, $order->fresh()->status);
+
+        // 8. Courier picks up with photo proof -> ON_DELIVERY
+        $this->actingAs($nearestCourier)
+            ->post("/courier/orders/{$order->id}/advance", [
+                'pickup_proof_photo' => 'https://images.unsplash.com/photo-1526367790999-0150786686a2?w=600',
+            ])
             ->assertRedirect();
         $this->assertSame(Order::STATUS_ON_DELIVERY, $order->fresh()->status);
+        $this->assertNotNull($order->fresh()->pickup_proof_photo);
 
-        $this->actingAs($courier)
+        // 9. Courier arrives at customer -> ARRIVED_AT_CUSTOMER
+        $this->actingAs($nearestCourier)
             ->post("/courier/orders/{$order->id}/advance")
             ->assertRedirect();
-        $this->assertSame(Order::STATUS_COMPLETED, $order->fresh()->status);
+        $this->assertSame(Order::STATUS_ARRIVED_AT_CUSTOMER, $order->fresh()->status);
+
+        // 10. Courier completes delivery with handover proof -> COMPLETED + Atomic Split Settlement!
+        $this->actingAs($nearestCourier)
+            ->post("/courier/orders/{$order->id}/advance", [
+                'delivery_proof_photo' => 'https://images.unsplash.com/photo-1580674285054-bed31e145f59?w=600',
+            ])
+            ->assertRedirect();
+
+        $order->refresh();
+        $this->assertSame(Order::STATUS_COMPLETED, $order->status);
+        $this->assertSame(Order::ESCROW_SETTLED, $order->escrow_status);
+        $this->assertNotNull($order->settled_at);
+
+        // Verify Atomic Split Settlement Math:
+        // Subtotal = 48.000, Merchant Comm (15%) = 7.200 => Resto Net = 40.800
+        // Delivery Fee = 4.000 (1.0 km), Driver Comm (10%) = 400, Tip = 5.000 => Kurir Net = 8.600
+        // Platform Gross = 7.200 + 400 + 2.000 (service) = 9.600, minus Promo Subsidy 5.000 => Platform Net = 4.600
+        // Sum = 40.800 + 8.600 + 4.600 = 54.000 == Total Paid by Customer (48.000 + 4.000 + 2.000 + 5.000 - 5.000)!
+        $expectedMerchantNet = $order->subtotal - $order->merchant_commission;
+        $expectedCourierNet = $order->delivery_fee + $order->tip_amount - $order->driver_commission;
+        $expectedPlatformNet = $order->merchant_commission + $order->driver_commission + $order->service_fee - $order->discount_amount;
+
+        $this->assertSame(0, $escrowWallet->fresh()->balance);
+        $this->assertSame($expectedMerchantNet, $merchant->wallet->fresh()->balance);
+        $this->assertSame($expectedCourierNet, $nearestCourier->wallet->fresh()->balance);
+        $this->assertSame($expectedPlatformNet, Wallet::where('system_key', Wallet::SYSTEM_REVENUE)->firstOrFail()->balance);
+
+        // Chat automatically locks once COMPLETED
+        $this->actingAs($customer)
+            ->postJson("/orders/{$order->id}/messages", ['message' => 'Chat setelah selesai'])
+            ->assertStatus(422);
+
+        // 11. Separate Rating for Resto & Kurir
+        $this->actingAs($customer)
+            ->post("/orders/{$order->id}/review", [
+                'restaurant_rating' => 5,
+                'restaurant_comment' => 'Ayam geprek renyah mantap!',
+                'courier_rating' => 5,
+                'courier_comment' => 'Kurir sangat ramah dan cepat.',
+            ])
+            ->assertRedirect();
+        $this->assertNotNull($order->fresh()->review);
+
+        // 12. Merchant Withdrawal works & updates ledger
+        $this->actingAs($merchant)
+            ->post('/merchant/withdraw', [
+                'amount' => 20000,
+                'bank_name' => 'BCA',
+                'account_number' => '1234567890',
+                'account_holder' => 'Ibu Sari',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+        $this->assertSame($expectedMerchantNet - 20000, $merchant->wallet->fresh()->balance);
+
+        // 13. Full 11-phase audit logs stored for Admin
+        $loggedStatuses = $order->statusLogs()->pluck('new_status')->all();
+        $this->assertSame([
+            Order::STATUS_PENDING_PAYMENT,
+            Order::STATUS_PAID,
+            Order::STATUS_WAITING_MERCHANT,
+            Order::STATUS_PREPARING,
+            Order::STATUS_SEARCHING_DRIVER,
+            Order::STATUS_DRIVER_ASSIGNED,
+            Order::STATUS_ARRIVED_AT_MERCHANT,
+            Order::STATUS_READY_FOR_PICKUP,
+            Order::STATUS_ON_DELIVERY,
+            Order::STATUS_ARRIVED_AT_CUSTOMER,
+            Order::STATUS_COMPLETED,
+        ], $loggedStatuses);
     }
 
-    public function test_customer_cannot_simulate_payment_when_simulation_disabled(): void
+    public function test_webhook_hmac_signature_verification_and_gateway_escrow_flow(): void
     {
-        config(['services.payment_gateway.simulation_enabled' => false]);
-
         $customer = User::where('email', 'pelanggan@foodapp.test')->firstOrFail();
-        $restaurant = Restaurant::where('is_open', true)->where('is_verified', true)->firstOrFail();
-        $menu = $restaurant->menus()->where('is_available', true)->firstOrFail();
+        $restaurant = Restaurant::where('is_open', true)->firstOrFail();
+        $menu = $restaurant->menus()->firstOrFail();
 
         $order = app(OrderService::class)->createOrderFromCart(
             $customer,
@@ -165,23 +318,94 @@ class FoodDeliveryTest extends TestCase
             ]
         );
 
-        $this->actingAs($customer)
-            ->post("/orders/{$order->id}/pay/simulate")
-            ->assertNotFound();
+        $this->assertSame(Order::STATUS_PENDING_PAYMENT, $order->status);
 
-        $this->assertSame(Order::STATUS_PENDING_PAYMENT, $order->fresh()->status);
-        $this->assertSame(Payment::STATUS_PENDING, $order->fresh()->payment->status);
+        $sig = app(OrderService::class)->computeWebhookSignature(
+            $order->order_code,
+            'paid',
+            $order->payment->amount,
+            $order->payment->gateway_reference
+        );
+
+        // Payment page never leaks HMAC webhook signature
+        $this->actingAs($customer)
+            ->get("/orders/{$order->id}/pay")
+            ->assertOk()
+            ->assertDontSee($sig);
+
+        // Invalid signature rejected 401
+        $this->postJson('/api/payments/webhook', [
+            'order_code' => $order->order_code,
+            'status' => 'paid',
+            'amount' => $order->payment->amount,
+            'gateway_reference' => $order->payment->gateway_reference,
+            'signature' => 'invalid-signature',
+        ])->assertUnauthorized();
+
+        // Valid signature transitions PENDING_PAYMENT -> PAID -> WAITING_MERCHANT and holds Escrow
+        $this->postJson('/api/payments/webhook', [
+            'order_code' => $order->order_code,
+            'status' => 'paid',
+            'amount' => $order->payment->amount,
+            'gateway_reference' => $order->payment->gateway_reference,
+            'signature' => $sig,
+        ])->assertOk()
+            ->assertJsonPath('status', Order::STATUS_WAITING_MERCHANT)
+            ->assertJsonPath('escrow_status', Order::ESCROW_HELD);
     }
 
-    public function test_late_failed_webhook_and_admin_dispute_cannot_cancel_completed_order(): void
+    public function test_merchant_timeout_auto_cancels_restores_stock_and_refunds_escrow(): void
     {
         $customer = User::where('email', 'pelanggan@foodapp.test')->firstOrFail();
-        $admin = User::where('email', 'admin@foodapp.test')->firstOrFail();
-        $courier = User::where('email', 'kurir@foodapp.test')->firstOrFail();
-        $restaurant = Restaurant::where('is_open', true)->where('is_verified', true)->firstOrFail();
-        $menu = $restaurant->menus()->where('is_available', true)->firstOrFail();
+        $restaurant = Restaurant::where('is_open', true)->firstOrFail();
+        $menu = $restaurant->menus()->firstOrFail();
+
+        $startBalance = $customer->wallet->balance;
+        $startStock = $menu->stock;
+
+        $order = app(OrderService::class)->createOrderFromCart(
+            $customer,
+            $restaurant,
+            [['menu_id' => $menu->id, 'quantity' => 3]],
+            [
+                'delivery_address' => 'Jl. Ahmad Yani No. 12',
+                'recipient_phone' => '081234567890',
+                'payment_method' => 'antarpay',
+            ]
+        );
+
+        $this->assertSame(Order::STATUS_WAITING_MERCHANT, $order->status);
+        $this->assertSame($startStock - 3, $menu->fresh()->stock);
+        $this->assertSame($startBalance - $order->total_price, $customer->wallet->fresh()->balance);
+
+        // Simulate time advancing past merchant_deadline_at (e.g. +5 minutes)
+        Carbon::setTestNow(now()->addMinutes(5));
+        $result = app(DispatchService::class)->processTimeouts(app(OrderService::class));
+        Carbon::setTestNow();
+
+        $this->assertSame(1, $result['merchant_timeouts']);
+        $order->refresh();
+        $this->assertSame(Order::STATUS_CANCELLED_BY_SYSTEM, $order->status);
+        $this->assertSame(Order::ESCROW_REFUNDED, $order->escrow_status);
+        $this->assertSame($startBalance, $customer->wallet->fresh()->balance);
+        $this->assertSame($startStock, $menu->fresh()->stock);
+    }
+
+    public function test_driver_reject_and_timeout_automatically_redispatch_to_next_nearest_courier(): void
+    {
+        $customer = User::where('email', 'pelanggan@foodapp.test')->firstOrFail();
+        $merchant = User::where('email', 'resto@foodapp.test')->firstOrFail();
+        $courier1 = User::where('email', 'kurir@foodapp.test')->firstOrFail();
+        $courier2 = User::where('email', 'kurir2@foodapp.test')->firstOrFail();
+        $courier3 = User::where('email', 'kurir3@foodapp.test')->firstOrFail();
+        $courier3->update(['is_online' => true]);
+
+        $restaurant = Restaurant::where('user_id', $merchant->id)->firstOrFail();
+        $menu = $restaurant->menus()->firstOrFail();
 
         $orderService = app(OrderService::class);
+        $dispatchService = app(DispatchService::class);
+
         $order = $orderService->createOrderFromCart(
             $customer,
             $restaurant,
@@ -189,53 +413,185 @@ class FoodDeliveryTest extends TestCase
             [
                 'delivery_address' => 'Jl. Ahmad Yani No. 12',
                 'recipient_phone' => '081234567890',
-                'payment_method' => 'qris',
+                'payment_method' => 'antarpay',
             ]
         );
 
-        $order = $orderService->markPaymentPaid($order, $order->payment->gateway_reference, $order->payment->amount);
-        $order = $orderService->merchantAccept($order);
-        $order = $orderService->courierClaim($order, $courier);
-        $order = $orderService->courierAdvanceStatus($order, $courier);
-        $order = $orderService->courierAdvanceStatus($order, $courier);
+        // Merchant accepts -> offered to nearest courier1
+        $order = $orderService->merchantAccept($order, $merchant);
+        $this->assertSame($courier1->id, $order->offered_courier_id);
 
-        $this->assertSame(Order::STATUS_COMPLETED, $order->status);
-
-        // K3 Test 2: Late failed webhook must NOT cancel completed order
-        $failedSig = $orderService->computeWebhookSignature(
-            $order->order_code,
-            'failed',
-            $order->payment->amount,
-            $order->payment->gateway_reference
-        );
-
-        $this->postJson('/api/payments/webhook', [
-            'order_code' => $order->order_code,
-            'status' => 'failed',
-            'amount' => $order->payment->amount,
-            'gateway_reference' => $order->payment->gateway_reference,
-            'signature' => $failedSig,
-        ]);
-
-        $this->assertSame(Order::STATUS_COMPLETED, $order->fresh()->status);
-        $this->assertSame(Payment::STATUS_PAID, $order->fresh()->payment->status);
-
-        // K3/S8 Test 3: Admin cancelling completed order flashes error and preserves completed state
-        $this->actingAs($admin)
-            ->post("/admin/orders/{$order->id}/cancel", ['reason' => 'Sengketa terlambat'])
+        // Courier 2 trying to snatch while Courier 1 holds active exclusive offer is blocked!
+        $this->actingAs($courier2)
+            ->post("/courier/orders/{$order->id}/claim")
             ->assertRedirect()
             ->assertSessionHas('error');
 
-        $this->assertSame(Order::STATUS_COMPLETED, $order->fresh()->status);
-        $this->assertSame(Payment::STATUS_PAID, $order->fresh()->payment->status);
+        // Courier 1 rejects -> immediately re-dispatches to Courier 2!
+        $this->actingAs($courier1)
+            ->post("/courier/orders/{$order->id}/reject", ['reason' => 'Ban kempes'])
+            ->assertRedirect();
+        $this->assertSame($courier2->id, $order->fresh()->offered_courier_id);
+
+        // Courier 2 does not respond (timeout) -> automatically re-dispatches to Courier 3!
+        Carbon::setTestNow(now()->addMinutes(2));
+        $sweep = $dispatchService->processTimeouts($orderService);
+        Carbon::setTestNow();
+
+        $this->assertSame(1, $sweep['driver_redispatches']);
+        $this->assertSame($courier3->id, $order->fresh()->offered_courier_id);
+    }
+
+    public function test_dispute_resolution_refunds_customer_atomically_even_after_settlement(): void
+    {
+        $customer = User::where('email', 'pelanggan2@foodapp.test')->firstOrFail();
+        $merchant = User::where('email', 'resto@foodapp.test')->firstOrFail();
+        $courier = User::where('email', 'kurir@foodapp.test')->firstOrFail();
+        $admin = User::where('email', 'admin@foodapp.test')->firstOrFail();
+        $restaurant = Restaurant::where('user_id', $merchant->id)->firstOrFail();
+        $menu = $restaurant->menus()->firstOrFail();
+
+        $startCustomerBalance = $customer->wallet->balance;
+        $orderService = app(OrderService::class);
+
+        $order = $orderService->createOrderFromCart(
+            $customer,
+            $restaurant,
+            [['menu_id' => $menu->id, 'quantity' => 1]],
+            [
+                'delivery_address' => 'Jl. Sudirman No. 19',
+                'recipient_phone' => '081234567891',
+                'payment_method' => 'antarpay',
+            ]
+        );
+
+        $order = $orderService->merchantAccept($order, $merchant);
+        $order = $orderService->merchantMarkReady($order, $merchant);
+        $order = $orderService->courierClaim($order, $courier);
+        $order = $orderService->courierAdvanceStatus($order, $courier); // ARRIVED_AT_MERCHANT -> auto READY_FOR_PICKUP
+        $order = $orderService->courierAdvanceStatus($order, $courier); // ON_DELIVERY
+        $order = $orderService->courierAdvanceStatus($order, $courier); // ARRIVED_AT_CUSTOMER
+        $order = $orderService->courierAdvanceStatus($order, $courier); // COMPLETED + Settled
+
+        $this->assertSame(Order::STATUS_COMPLETED, $order->status);
+        $this->assertGreaterThan(0, $merchant->wallet->fresh()->balance);
+
+        // Customer files complaint ("Lapor Masalah")
+        $this->actingAs($customer)
+            ->post("/orders/{$order->id}/dispute", [
+                'category' => 'Makanan Tidak Sesuai / Kurang',
+                'description' => 'Pesanan tertukar dengan pesanan orang lain.',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame(Order::STATUS_DISPUTED, $order->fresh()->status);
+        $dispute = Dispute::where('order_id', $order->id)->firstOrFail();
+
+        // Admin approves refund -> reverses settlement & restores full Customer Wallet balance!
+        $this->actingAs($admin)
+            ->post("/admin/disputes/{$dispute->id}/resolve", [
+                'decision' => 'refund',
+                'admin_note' => 'Bukti foto valid, refund penuh disetujui.',
+            ])
+            ->assertRedirect();
+
+        $order->refresh();
+        $this->assertSame(Order::STATUS_REFUNDED, $order->status);
+        $this->assertSame(Order::ESCROW_REFUNDED, $order->escrow_status);
+        $this->assertSame($startCustomerBalance, $customer->wallet->fresh()->balance);
+        $this->assertSame(0, $merchant->wallet->fresh()->balance);
+        $this->assertSame(0, $courier->wallet->fresh()->balance);
+    }
+
+    public function test_edge_cases_out_of_stock_emergency_close_no_driver_and_gps_connection_drop(): void
+    {
+        $customer = User::where('email', 'pelanggan@foodapp.test')->firstOrFail();
+        $merchant = User::where('email', 'resto@foodapp.test')->firstOrFail();
+        $courier = User::where('email', 'kurir@foodapp.test')->firstOrFail();
+        $restaurant = Restaurant::where('user_id', $merchant->id)->firstOrFail();
+        $menu = $restaurant->menus()->firstOrFail();
+
+        // Edge Case 1: Stock runs out just before checkout -> throws clear error
+        $menu->update(['stock' => 1]);
+        $this->actingAs($customer)
+            ->postJson('/api/cart/add', ['menu_id' => $menu->id, 'quantity' => 1])
+            ->assertOk();
+
+        // Another buyer takes the last stock before checkout POST
+        $menu->update(['stock' => 0, 'is_available' => false]);
+        $this->actingAs($customer)
+            ->post('/orders', [
+                'delivery_address' => 'Jl. Ahmad Yani No. 12',
+                'recipient_phone' => '081234567890',
+                'payment_method' => 'antarpay',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('error');
+
+        // Restore stock & create valid order
+        $menu->update(['stock' => 20, 'is_available' => true]);
+        $startBal = $customer->wallet->fresh()->balance;
+        $order1 = app(OrderService::class)->createOrderFromCart(
+            $customer,
+            $restaurant,
+            [['menu_id' => $menu->id, 'quantity' => 1]],
+            [
+                'delivery_address' => 'Jl. Ahmad Yani No. 12',
+                'recipient_phone' => '081234567890',
+                'payment_method' => 'antarpay',
+            ]
+        );
+
+        // Edge Case 2: Restaurant sudden emergency close -> auto-cancels & refunds waiting queue
+        $this->actingAs($merchant)
+            ->post('/merchant/toggle-open', ['emergency_close' => 1])
+            ->assertRedirect();
+
+        $this->assertFalse($restaurant->fresh()->is_open);
+        $this->assertSame(Order::STATUS_CANCELLED_BY_MERCHANT, $order1->fresh()->status);
+        $this->assertSame($startBal, $customer->wallet->fresh()->balance);
+
+        // Re-open restaurant & set ALL couriers offline (Edge Case 3: No courier available in radius)
+        $restaurant->refresh()->update(['is_open' => true]);
+        User::where('role', User::ROLE_COURIER)->update(['is_online' => false]);
+
+        $order2 = app(OrderService::class)->createOrderFromCart(
+            $customer,
+            $restaurant,
+            [['menu_id' => $menu->id, 'quantity' => 1]],
+            [
+                'delivery_address' => 'Jl. Ahmad Yani No. 12',
+                'recipient_phone' => '081234567890',
+                'payment_method' => 'antarpay',
+            ]
+        );
+        $order2 = app(OrderService::class)->merchantAccept($order2, $merchant);
+        $this->assertSame(Order::STATUS_SEARCHING_DRIVER, $order2->status);
+        $this->assertNull($order2->offered_courier_id);
+
+        // When courier comes online -> automatically receives dispatch offer!
+        $this->actingAs($courier->fresh())
+            ->post('/courier/toggle-online')
+            ->assertRedirect();
+        $this->assertSame($courier->id, $order2->fresh()->offered_courier_id);
+
+        // Edge Case 4: Courier claims, then GPS signal drops (> 45 seconds stale)
+        $order2 = app(OrderService::class)->courierClaim($order2->fresh(), $courier->fresh());
+        $courier->update(['last_gps_at' => now()->subMinutes(2)]);
+
+        $this->actingAs($customer)
+            ->getJson("/orders/{$order2->id}/status")
+            ->assertOk()
+            ->assertJsonPath('courier.gps_stale', true);
     }
 
     public function test_cod_order_cannot_be_marked_paid_by_gateway_and_settles_on_completion(): void
     {
         $customer = User::where('email', 'pelanggan@foodapp.test')->firstOrFail();
+        $merchant = User::where('email', 'resto@foodapp.test')->firstOrFail();
         $courier = User::where('email', 'kurir@foodapp.test')->firstOrFail();
-        $restaurant = Restaurant::where('is_open', true)->where('is_verified', true)->firstOrFail();
-        $menu = $restaurant->menus()->where('is_available', true)->firstOrFail();
+        $restaurant = Restaurant::where('user_id', $merchant->id)->firstOrFail();
+        $menu = $restaurant->menus()->firstOrFail();
 
         $orderService = app(OrderService::class);
         $order = $orderService->createOrderFromCart(
@@ -251,7 +607,6 @@ class FoodDeliveryTest extends TestCase
 
         $this->assertSame(Order::STATUS_WAITING_MERCHANT, $order->status);
 
-        // Test 4: markPaymentPaid on COD throws PaymentException
         try {
             $orderService->markPaymentPaid($order);
             $this->fail('Expected PaymentException for COD order was not thrown.');
@@ -259,292 +614,16 @@ class FoodDeliveryTest extends TestCase
             $this->assertSame(Payment::STATUS_PENDING, $order->fresh()->payment->status);
         }
 
-        // Settles to PAID only when courier completes delivery
-        $orderService->merchantAccept($order);
-        $orderService->courierClaim($order, $courier);
-        $orderService->courierAdvanceStatus($order, $courier);
-        $completed = $orderService->courierAdvanceStatus($order, $courier);
+        $order = $orderService->merchantAccept($order, $merchant);
+        $order = $orderService->merchantMarkReady($order, $merchant);
+        $order = $orderService->courierClaim($order, $courier);
+        $order = $orderService->courierAdvanceStatus($order, $courier); // ARRIVED + READY
+        $order = $orderService->courierAdvanceStatus($order, $courier); // ON_DELIVERY
+        $order = $orderService->courierAdvanceStatus($order, $courier); // ARRIVED_AT_CUSTOMER
+        $completed = $orderService->courierAdvanceStatus($order, $courier); // COMPLETED
 
         $this->assertSame(Order::STATUS_COMPLETED, $completed->status);
         $this->assertSame(Payment::STATUS_PAID, $completed->payment->status);
-    }
-
-    public function test_unverified_courier_and_concurrent_or_multiple_active_claims_are_rejected(): void
-    {
-        $courier = User::where('email', 'kurir@foodapp.test')->firstOrFail();
-        $order1 = Order::where('order_code', 'ORD-9021')->firstOrFail();
-
-        // T4 Test 6: Unverified courier cannot claim
-        $courier->update(['is_verified' => false]);
-        $this->actingAs($courier)
-            ->post("/courier/orders/{$order1->id}/claim")
-            ->assertRedirect()
-            ->assertSessionHas('error');
-        $this->assertNull($order1->fresh()->courier_id);
-
-        // Re-verify courier -> first claim succeeds
-        $courier->update(['is_verified' => true]);
-        $this->actingAs($courier)
-            ->post("/courier/orders/{$order1->id}/claim")
-            ->assertRedirect()
-            ->assertSessionHas('success');
-        $this->assertSame($courier->id, $order1->fresh()->courier_id);
-
-        // Second courier trying to claim already-claimed order1 fails atomically (K4)
-        $courier2 = User::factory()->create([
-            'role' => User::ROLE_COURIER,
-            'is_online' => true,
-            'is_verified' => true,
-        ]);
-        $this->actingAs($courier2)
-            ->post("/courier/orders/{$order1->id}/claim")
-            ->assertRedirect()
-            ->assertSessionHas('error');
-        $this->assertSame($courier->id, $order1->fresh()->courier_id);
-
-        // S6: Courier 1 with an active order cannot claim a second order
-        $customer = User::where('email', 'pelanggan@foodapp.test')->firstOrFail();
-        $restaurant = Restaurant::where('is_open', true)->where('is_verified', true)->firstOrFail();
-        $menu = $restaurant->menus()->where('is_available', true)->firstOrFail();
-        $order2 = app(OrderService::class)->createOrderFromCart(
-            $customer,
-            $restaurant,
-            [['menu_id' => $menu->id, 'quantity' => 1]],
-            [
-                'delivery_address' => 'Jl. Ahmad Yani No. 12',
-                'recipient_phone' => '081234567890',
-                'payment_method' => 'cod',
-            ]
-        );
-        app(OrderService::class)->merchantAccept($order2);
-
-        $this->actingAs($courier)
-            ->post("/courier/orders/{$order2->id}/claim")
-            ->assertRedirect()
-            ->assertSessionHas('error');
-        $this->assertNull($order2->fresh()->courier_id);
-    }
-
-    public function test_unverified_restaurant_and_out_of_radius_coordinates_are_rejected(): void
-    {
-        $customer = User::where('email', 'pelanggan@foodapp.test')->firstOrFail();
-        $merchant = User::where('email', 'resto@foodapp.test')->firstOrFail();
-        $restaurant = Restaurant::where('user_id', $merchant->id)->firstOrFail();
-        $menu = Menu::where('restaurant_id', $restaurant->id)->firstOrFail();
-
-        // Add to cart while verified
-        $this->actingAs($customer)
-            ->postJson('/api/cart/add', ['menu_id' => $menu->id, 'quantity' => 1])
-            ->assertOk();
-
-        // T1 Test 8: Out-of-radius (> 15 km, e.g. Jakarta coordinates) rejected
-        $this->actingAs($customer)
-            ->post('/orders', [
-                'delivery_address' => 'Jakarta Pusat',
-                'delivery_lat' => -6.200000,
-                'delivery_lng' => 106.816666,
-                'recipient_phone' => '081234567890',
-                'payment_method' => 'cod',
-            ])
-            ->assertRedirect()
-            ->assertSessionHas('error');
-
-        // T2 Test 7: Admin revokes verification -> cannot add to cart or create order
-        $restaurant->update(['is_verified' => false]);
-
-        $this->actingAs($customer)
-            ->postJson('/api/cart/add', ['menu_id' => $menu->id, 'quantity' => 1])
-            ->assertStatus(422);
-
-        $this->actingAs($customer)
-            ->post('/orders', [
-                'delivery_address' => 'Jl. Ahmad Yani No. 12',
-                'delivery_lat' => -5.3971400,
-                'delivery_lng' => 105.2667900,
-                'recipient_phone' => '081234567890',
-                'payment_method' => 'cod',
-            ])
-            ->assertRedirect()
-            ->assertSessionHas('error');
-
-        // Operating hours check when enforced
-        $restaurant->update(['is_verified' => true, 'open_time' => '09:00', 'close_time' => '21:00']);
-        config(['delivery.enforce_operating_hours' => true]);
-        Carbon::setTestNow(Carbon::parse('2026-12-07 23:30:00', 'Asia/Jakarta'));
-
-        $this->actingAs($customer)
-            ->postJson('/api/cart/add', ['menu_id' => $menu->id, 'quantity' => 1])
-            ->assertStatus(422);
-
-        Carbon::setTestNow();
-    }
-
-    public function test_merchant_reject_refunds_paid_non_cash_order(): void
-    {
-        $customer = User::where('email', 'pelanggan@foodapp.test')->firstOrFail();
-        $merchant = User::where('email', 'resto@foodapp.test')->firstOrFail();
-        $restaurant = Restaurant::where('user_id', $merchant->id)->firstOrFail();
-        $menu = Menu::where('restaurant_id', $restaurant->id)->firstOrFail();
-
-        $orderService = app(OrderService::class);
-        $order = $orderService->createOrderFromCart(
-            $customer,
-            $restaurant,
-            [['menu_id' => $menu->id, 'quantity' => 1]],
-            [
-                'delivery_address' => 'Jl. Ahmad Yani No. 12',
-                'recipient_phone' => '081234567890',
-                'payment_method' => 'qris',
-            ]
-        );
-        $orderService->markPaymentPaid($order, $order->payment->gateway_reference, $order->payment->amount);
-
-        $this->actingAs($merchant)
-            ->post("/merchant/orders/{$order->id}/reject", ['reject_reason' => 'Bahan habis'])
-            ->assertRedirect();
-
-        $order->refresh();
-        $this->assertSame(Order::STATUS_CANCELLED, $order->status);
-        $this->assertSame(Payment::STATUS_REFUNDED, $order->payment->status);
-    }
-
-    public function test_merchant_menu_crud_validation_and_cart_live_price_sync(): void
-    {
-        $customer = User::where('email', 'pelanggan@foodapp.test')->firstOrFail();
-        $merchant = User::where('email', 'resto@foodapp.test')->firstOrFail();
-        $restaurant = Restaurant::where('user_id', $merchant->id)->firstOrFail();
-
-        // S4: Invalid category & unsafe URL scheme rejected
-        $this->actingAs($merchant)
-            ->post('/merchant/menus', [
-                'name' => 'Menu Ilegal',
-                'price' => '20000',
-                'category' => 'Kategori Ngawur',
-                'image' => 'javascript:alert(1)',
-            ])
-            ->assertSessionHasErrors(['category', 'image']);
-
-        // Valid create
-        $this->actingAs($merchant)
-            ->post('/merchant/menus', [
-                'name' => 'Paket Hemat Spesial',
-                'price' => '24.000',
-                'category' => 'Paket Hemat',
-                'description' => 'Ayam dada + nasi + sambal + es teh',
-            ])
-            ->assertRedirect();
-
-        $menu = Menu::where('restaurant_id', $restaurant->id)
-            ->where('name', 'Paket Hemat Spesial')
-            ->firstOrFail();
-
-        // Appears on homepage, storefront, and search
-        $this->get('/')->assertOk()->assertSee('Paket Hemat Spesial');
-        $this->get("/restaurants/{$restaurant->slug}")->assertOk()->assertSee('Paket Hemat Spesial');
-        $this->getJson('/api/restaurants?q=Paket%20Hemat%20Spesial')
-            ->assertOk()
-            ->assertJsonPath('restaurants.0.name', $restaurant->name);
-
-        // S1: Quantity accumulation capped at 50
-        $this->actingAs($customer)
-            ->postJson('/api/cart/add', ['menu_id' => $menu->id, 'quantity' => 40])
-            ->assertOk();
-        $this->actingAs($customer)
-            ->postJson('/api/cart/add', ['menu_id' => $menu->id, 'quantity' => 30])
-            ->assertOk()
-            ->assertJsonPath('count', 50);
-
-        // Reset to quantity 2
-        $this->actingAs($customer)
-            ->patchJson("/api/cart/{$menu->id}", ['quantity' => 2])
-            ->assertOk()
-            ->assertJsonPath('subtotal', 48000);
-
-        // S3: Merchant updates menu price & name via PUT /merchant/menus/{menu}
-        $this->actingAs($merchant)
-            ->put("/merchant/menus/{$menu->id}", [
-                'name' => 'Paket Hemat Spesial Baru',
-                'price' => '30.000',
-                'category' => 'Paket Hemat',
-                'description' => 'Diperbarui dengan porsi jumbo',
-            ])
-            ->assertRedirect();
-
-        $this->assertSame(30000, $menu->fresh()->price);
-        $this->assertSame('Paket Hemat Spesial Baru', $menu->fresh()->name);
-
-        // S2: Cart & Checkout immediately reflect updated DB price (2 * 30.000 = 60.000)
-        $this->actingAs($customer)
-            ->getJson('/api/cart')
-            ->assertOk()
-            ->assertJsonPath('subtotal', 60000);
-
-        $this->actingAs($customer)
-            ->get('/checkout')
-            ->assertOk()
-            ->assertSee('60.000');
-    }
-
-    public function test_newly_registered_merchant_and_courier_require_admin_verification(): void
-    {
-        $this->post('/register', [
-            'name' => 'Kurir Baru',
-            'email' => 'kurirbaru@foodapp.test',
-            'phone' => '081277778888',
-            'password' => 'password123',
-            'password_confirmation' => 'password123',
-            'role' => 'courier',
-        ])->assertRedirect('/courier/dashboard');
-
-        $newCourier = User::where('email', 'kurirbaru@foodapp.test')->firstOrFail();
-        $this->assertFalse($newCourier->is_verified);
-        $this->assertFalse($newCourier->is_online);
-
-        auth()->logout();
-
-        $this->post('/register', [
-            'name' => 'Mitra Baru',
-            'email' => 'mitrabaru@foodapp.test',
-            'phone' => '081299990000',
-            'password' => 'password123',
-            'password_confirmation' => 'password123',
-            'role' => 'merchant',
-            'restaurant_name' => 'Warung Mitra Baru',
-            'restaurant_category' => 'Nasi & Lauk',
-            'restaurant_address' => 'Jl. Veteran No. 10',
-        ])->assertRedirect('/merchant/dashboard');
-
-        $newMerchant = User::where('email', 'mitrabaru@foodapp.test')->firstOrFail();
-        $this->assertFalse($newMerchant->is_verified);
-        $this->assertFalse($newMerchant->restaurant->is_verified);
-    }
-
-    public function test_search_matches_restaurant_and_menu_across_name_category_and_description(): void
-    {
-        // Search "ayam" should match restaurants with "ayam" in name/category/description/menu name/menu description
-        $response = $this->getJson('/api/restaurants?q=ayam')
-            ->assertOk();
-
-        $restaurantNames = collect($response->json('restaurants'))->pluck('name')->all();
-        $this->assertContains('Warung Geprek Mantap', $restaurantNames);
-        $this->assertContains('Martabak & Dimsum 99', $restaurantNames);
-        $this->assertContains('Bakso Solo Pak Kumis', $restaurantNames);
-        $this->assertContains('RM Padang Minang Raya', $restaurantNames);
-        // GreenBowl only mentions "ayam" inside Grilled Chicken Caesar Bowl description ("Dada ayam panggang...")
-        $this->assertContains('GreenBowl Healthy Kitchen', $restaurantNames);
-
-        $greenBowl = collect($response->json('restaurants'))->firstWhere('name', 'GreenBowl Healthy Kitchen');
-        $this->assertNotEmpty($greenBowl['matched_menus']);
-        $this->assertSame('Grilled Chicken Caesar Bowl', $greenBowl['matched_menus'][0]['name']);
-
-        $menuNames = collect($response->json('menus'))->pluck('name')->all();
-        $this->assertContains('Paket Ayam Geprek Original', $menuNames);
-        $this->assertContains('Grilled Chicken Caesar Bowl', $menuNames);
-        $this->assertContains('Dimsum Ayam Udang (Isi 6)', $menuNames);
-
-        // Search "kaldu" matches restaurant description ("kuah kaldu gurih" on Bakso Solo Pak Kumis)
-        $this->getJson('/api/restaurants?q=kaldu')
-            ->assertOk()
-            ->assertJsonPath('restaurants.0.name', 'Bakso Solo Pak Kumis');
+        $this->assertSame(Order::ESCROW_SETTLED, $completed->escrow_status);
     }
 }

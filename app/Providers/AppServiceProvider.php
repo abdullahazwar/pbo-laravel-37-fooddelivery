@@ -4,6 +4,9 @@ namespace App\Providers;
 
 use App\Domain\Delivery\DistanceBasedFeeCalculator;
 use App\Interfaces\DeliveryFeeCalculatorInterface;
+use App\Interfaces\WalletLedgerInterface;
+use App\Services\EscrowWalletService;
+use App\Services\PlatformConfigService;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -13,11 +16,19 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->singleton(DeliveryFeeCalculatorInterface::class, fn (): DistanceBasedFeeCalculator => new DistanceBasedFeeCalculator(
-            (int) config('delivery.base_fee', 4000),
-            (int) config('delivery.per_km_fee', 2500),
-            (float) config('delivery.max_radius_km', 15.0),
-        ));
+        $this->app->singleton(PlatformConfigService::class);
+        $this->app->singleton(WalletLedgerInterface::class, EscrowWalletService::class);
+
+        $this->app->bind(DeliveryFeeCalculatorInterface::class, function ($app): DistanceBasedFeeCalculator {
+            /** @var PlatformConfigService $cfg */
+            $cfg = $app->make(PlatformConfigService::class);
+
+            return new DistanceBasedFeeCalculator(
+                $cfg->getBaseFee(),
+                $cfg->getPerKmFee(),
+                $cfg->getMaxRadiusKm(),
+            );
+        });
     }
 
     /**

@@ -22,6 +22,7 @@ class Payment extends Model
     public const STATUS_REFUNDED = 'refunded';
 
     public const METHODS = [
+        'antarpay' => 'Saldo AntarPay (Dompet Escrow Instan)',
         'qris' => 'QRIS (Midtrans/Xendit)',
         'va_bca' => 'Virtual Account BCA',
         'gopay' => 'GoPay / E-Wallet',

@@ -8,6 +8,7 @@ use App\Domain\Payment\AbstractPaymentMethod;
 use App\Domain\Payment\CashOnDeliveryPayment;
 use App\Domain\Payment\PaymentGatewayPayment;
 use App\Domain\Payment\PaymentMethodFactory;
+use App\Domain\Payment\WalletEscrowPayment;
 use App\Exceptions\InvalidOrderTransitionException;
 use App\Exceptions\OrderException;
 use App\Exceptions\PaymentException;
@@ -19,26 +20,28 @@ use PHPUnit\Framework\TestCase;
 
 class FoodDeliveryDomainTest extends TestCase
 {
-    public function test_order_state_machine_validates_all_49_status_pairs(): void
+    public function test_order_state_machine_validates_all_256_status_pairs(): void
     {
-        $statuses = [
-            Order::STATUS_PENDING_PAYMENT,
-            Order::STATUS_WAITING_MERCHANT,
-            Order::STATUS_PREPARING,
-            Order::STATUS_DRIVER_ASSIGNED,
-            Order::STATUS_ON_DELIVERY,
-            Order::STATUS_COMPLETED,
-            Order::STATUS_CANCELLED,
-        ];
+        $statuses = OrderStateMachine::allStatuses();
+        $this->assertCount(16, $statuses);
 
         $allowed = [
-            Order::STATUS_PENDING_PAYMENT => [Order::STATUS_WAITING_MERCHANT, Order::STATUS_CANCELLED],
-            Order::STATUS_WAITING_MERCHANT => [Order::STATUS_PREPARING, Order::STATUS_CANCELLED],
-            Order::STATUS_PREPARING => [Order::STATUS_DRIVER_ASSIGNED, Order::STATUS_CANCELLED],
-            Order::STATUS_DRIVER_ASSIGNED => [Order::STATUS_ON_DELIVERY],
-            Order::STATUS_ON_DELIVERY => [Order::STATUS_COMPLETED],
-            Order::STATUS_COMPLETED => [],
-            Order::STATUS_CANCELLED => [],
+            Order::STATUS_PENDING_PAYMENT => [Order::STATUS_PAID, Order::STATUS_CANCELLED_BY_USER, Order::STATUS_CANCELLED_BY_SYSTEM],
+            Order::STATUS_PAID => [Order::STATUS_WAITING_MERCHANT, Order::STATUS_CANCELLED_BY_USER, Order::STATUS_CANCELLED_BY_SYSTEM],
+            Order::STATUS_WAITING_MERCHANT => [Order::STATUS_PREPARING, Order::STATUS_CANCELLED_BY_USER, Order::STATUS_CANCELLED_BY_MERCHANT, Order::STATUS_CANCELLED_BY_SYSTEM],
+            Order::STATUS_PREPARING => [Order::STATUS_SEARCHING_DRIVER, Order::STATUS_CANCELLED_BY_MERCHANT, Order::STATUS_CANCELLED_BY_SYSTEM],
+            Order::STATUS_SEARCHING_DRIVER => [Order::STATUS_DRIVER_ASSIGNED, Order::STATUS_CANCELLED_BY_MERCHANT, Order::STATUS_CANCELLED_BY_SYSTEM],
+            Order::STATUS_DRIVER_ASSIGNED => [Order::STATUS_ARRIVED_AT_MERCHANT, Order::STATUS_SEARCHING_DRIVER, Order::STATUS_DISPUTED, Order::STATUS_CANCELLED_BY_SYSTEM],
+            Order::STATUS_ARRIVED_AT_MERCHANT => [Order::STATUS_READY_FOR_PICKUP, Order::STATUS_DISPUTED, Order::STATUS_CANCELLED_BY_SYSTEM],
+            Order::STATUS_READY_FOR_PICKUP => [Order::STATUS_ON_DELIVERY, Order::STATUS_DISPUTED, Order::STATUS_CANCELLED_BY_SYSTEM],
+            Order::STATUS_ON_DELIVERY => [Order::STATUS_ARRIVED_AT_CUSTOMER, Order::STATUS_DISPUTED, Order::STATUS_CANCELLED_BY_SYSTEM],
+            Order::STATUS_ARRIVED_AT_CUSTOMER => [Order::STATUS_COMPLETED, Order::STATUS_DISPUTED, Order::STATUS_CANCELLED_BY_SYSTEM],
+            Order::STATUS_COMPLETED => [Order::STATUS_DISPUTED],
+            Order::STATUS_DISPUTED => [Order::STATUS_REFUNDED, Order::STATUS_COMPLETED],
+            Order::STATUS_CANCELLED_BY_USER => [],
+            Order::STATUS_CANCELLED_BY_MERCHANT => [],
+            Order::STATUS_CANCELLED_BY_SYSTEM => [],
+            Order::STATUS_REFUNDED => [],
         ];
 
         $checkedPairs = 0;
@@ -54,19 +57,20 @@ class FoodDeliveryDomainTest extends TestCase
             }
         }
 
-        $this->assertSame(49, $checkedPairs);
+        $this->assertSame(256, $checkedPairs);
     }
 
     public function test_order_state_machine_assert_throws_custom_exception_on_illegal_transition(): void
     {
         $this->expectException(InvalidOrderTransitionException::class);
-        OrderStateMachine::assertTransition(Order::STATUS_COMPLETED, Order::STATUS_CANCELLED);
+        OrderStateMachine::assertTransition(Order::STATUS_WAITING_MERCHANT, Order::STATUS_ON_DELIVERY);
     }
 
     public function test_payment_method_polymorphism_inheritance_and_rupiah_trait(): void
     {
         $cod = PaymentMethodFactory::make('cod');
         $qris = PaymentMethodFactory::make('qris');
+        $wallet = PaymentMethodFactory::make('antarpay');
 
         $this->assertInstanceOf(PaymentMethodInterface::class, $cod);
         $this->assertInstanceOf(AbstractPaymentMethod::class, $cod);
@@ -76,14 +80,18 @@ class FoodDeliveryDomainTest extends TestCase
         $this->assertInstanceOf(AbstractPaymentMethod::class, $qris);
         $this->assertInstanceOf(PaymentGatewayPayment::class, $qris);
 
-        $this->assertNotSame($cod->initialOrderStatus(), $qris->initialOrderStatus());
+        $this->assertInstanceOf(PaymentMethodInterface::class, $wallet);
+        $this->assertInstanceOf(AbstractPaymentMethod::class, $wallet);
+        $this->assertInstanceOf(WalletEscrowPayment::class, $wallet);
+
         $this->assertSame(Order::STATUS_WAITING_MERCHANT, $cod->initialOrderStatus());
         $this->assertSame(Order::STATUS_PENDING_PAYMENT, $qris->initialOrderStatus());
+        $this->assertSame(Order::STATUS_PENDING_PAYMENT, $wallet->initialOrderStatus());
 
         $this->assertFalse($cod->canBeMarkedPaidByGateway());
         $this->assertTrue($qris->canBeMarkedPaidByGateway());
+        $this->assertFalse($wallet->canBeMarkedPaidByGateway());
 
-        // Gateway allows > 150.000, COD rejects with formatted Rupiah
         $qris->validateAmount(500000);
         $cod->validateAmount(150000);
 
@@ -101,12 +109,9 @@ class FoodDeliveryDomainTest extends TestCase
         $this->assertSame(2500, $calculator->getPerKmFee());
         $this->assertSame(15.0, $calculator->getMaxRadiusKm());
 
-        // Within 1 km -> base fee 4000
         $this->assertSame(4000, $calculator->calculate(0.8));
-        // 2.2 km -> 4000 + ceil(1.2 * 2500) = 7000
         $this->assertSame(7000, $calculator->calculate(2.2));
 
-        // Mutator encapsulation works
         $calculator->setBaseFee(5000);
         $this->assertSame(5000, $calculator->getBaseFee());
 

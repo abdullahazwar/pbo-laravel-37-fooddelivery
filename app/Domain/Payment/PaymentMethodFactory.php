@@ -14,8 +14,10 @@ final class PaymentMethodFactory
             throw new PaymentException("Metode pembayaran tidak dikenali: {$code}.");
         }
 
-        return $code === 'cod'
-            ? new CashOnDeliveryPayment($code)
-            : new PaymentGatewayPayment($code);
+        return match ($code) {
+            'cod' => new CashOnDeliveryPayment($code),
+            'antarpay' => new WalletEscrowPayment($code),
+            default => new PaymentGatewayPayment($code),
+        };
     }
 }

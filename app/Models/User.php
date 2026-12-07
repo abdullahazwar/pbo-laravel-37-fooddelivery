@@ -22,6 +22,10 @@ use Illuminate\Notifications\Notifiable;
     'longitude',
     'is_online',
     'is_verified',
+    'is_suspended',
+    'rating',
+    'vehicle_plate',
+    'last_gps_at',
 ])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
@@ -43,12 +47,25 @@ class User extends Authenticatable
             'longitude' => 'float',
             'is_online' => 'boolean',
             'is_verified' => 'boolean',
+            'is_suspended' => 'boolean',
+            'rating' => 'float',
+            'last_gps_at' => 'datetime',
         ];
     }
 
     public function restaurant(): HasOne
     {
         return $this->hasOne(Restaurant::class);
+    }
+
+    public function wallet(): HasOne
+    {
+        return $this->hasOne(Wallet::class);
+    }
+
+    public function withdrawals(): HasMany
+    {
+        return $this->hasMany(Withdrawal::class);
     }
 
     public function customerOrders(): HasMany
@@ -59,6 +76,20 @@ class User extends Authenticatable
     public function courierOrders(): HasMany
     {
         return $this->hasMany(Order::class, 'courier_id');
+    }
+
+    public function courierReviews(): HasMany
+    {
+        return $this->hasMany(OrderReview::class, 'courier_id');
+    }
+
+    public function isGpsConnectionStale(int $thresholdSeconds = 45): bool
+    {
+        if (! $this->last_gps_at) {
+            return true;
+        }
+
+        return $this->last_gps_at->diffInSeconds(now()) > $thresholdSeconds;
     }
 
     public function isCustomer(): bool
