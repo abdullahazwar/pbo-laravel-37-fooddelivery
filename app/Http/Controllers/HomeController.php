@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Menu;
 use App\Models\Order;
 use App\Models\Restaurant;
 use Illuminate\Http\JsonResponse;
@@ -23,10 +24,18 @@ class HomeController extends Controller
                 ->first();
         }
 
+        $latestMenus = Menu::with('restaurant')
+            ->where('is_available', true)
+            ->whereHas('restaurant', fn ($q) => $q->where('is_verified', true))
+            ->latest('id')
+            ->limit(8)
+            ->get();
+
         return view('home', [
             'categories' => Restaurant::CATEGORIES,
             'location' => $location,
             'activeOrder' => $activeOrder,
+            'latestMenus' => $latestMenus,
         ]);
     }
 
@@ -57,7 +66,9 @@ class HomeController extends Controller
                 $q->where('name', 'like', "%{$search}%")
                     ->orWhere('category', 'like', "%{$search}%")
                     ->orWhereHas('menus', function ($mq) use ($search): void {
-                        $mq->where('name', 'like', "%{$search}%");
+                        $mq->where('name', 'like', "%{$search}%")
+                            ->orWhere('description', 'like', "%{$search}%")
+                            ->orWhere('category', 'like', "%{$search}%");
                     });
             });
         }

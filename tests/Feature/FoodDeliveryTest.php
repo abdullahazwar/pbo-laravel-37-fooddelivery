@@ -146,4 +146,34 @@ class FoodDeliveryTest extends TestCase
         $this->assertSame(Order::STATUS_CANCELLED, $order->status);
         $this->assertSame(Payment::STATUS_REFUNDED, $order->payment->status);
     }
+
+    public function test_merchant_added_menu_appears_immediately_for_customers(): void
+    {
+        $merchant = User::where('email', 'resto@foodapp.test')->firstOrFail();
+        $restaurant = Restaurant::where('user_id', $merchant->id)->firstOrFail();
+
+        $this->actingAs($merchant)
+            ->post('/merchant/menus', [
+                'name' => 'Paket Hemat Spesial',
+                'price' => '24.000',
+                'category' => 'Paket Hemat',
+                'description' => 'Ayam dada + nasi + sambal + es teh',
+            ])
+            ->assertRedirect();
+
+        // Appears on customer homepage immediately
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Paket Hemat Spesial');
+
+        // Appears on restaurant storefront page
+        $this->get("/restaurants/{$restaurant->slug}")
+            ->assertOk()
+            ->assertSee('Paket Hemat Spesial');
+
+        // Searchable via live search API
+        $this->getJson('/api/restaurants?q=Paket%20Hemat%20Spesial')
+            ->assertOk()
+            ->assertJsonPath('restaurants.0.name', $restaurant->name);
+    }
 }

@@ -72,17 +72,34 @@ class DashboardController extends Controller
         $restaurant = $request->user()->restaurant;
         abort_unless($restaurant, 404);
 
+        $rawPrice = preg_replace('/[^0-9]/', '', (string) $request->input('price', ''));
+        $request->merge(['price' => $rawPrice !== '' ? (int) $rawPrice : null]);
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
-            'price' => ['required', 'integer', 'min:1000'],
+            'price' => ['required', 'integer', 'min:500'],
             'category' => ['required', 'string', 'max:60'],
             'description' => ['nullable', 'string', 'max:500'],
-            'image' => ['nullable', 'url', 'max:500'],
+            'image' => ['nullable', 'url', 'max:2048'],
+            'image_file' => ['nullable', 'image', 'max:2048'],
         ]);
 
-        $restaurant->menus()->create(array_merge($validated, ['is_available' => true]));
+        $imageUrl = $validated['image'] ?? null;
+        if ($request->hasFile('image_file')) {
+            $path = $request->file('image_file')->store('menus', 'public');
+            $imageUrl = asset('storage/'.$path);
+        }
 
-        return back()->with('success', 'Menu baru berhasil ditambahkan.');
+        $restaurant->menus()->create([
+            'name' => $validated['name'],
+            'price' => $validated['price'],
+            'category' => $validated['category'],
+            'description' => $validated['description'] ?? null,
+            'image' => $imageUrl,
+            'is_available' => true,
+        ]);
+
+        return back()->with('success', "Menu \"{$validated['name']}\" berhasil ditambahkan dan langsung tampil untuk pelanggan.");
     }
 
     public function toggleMenuStock(Request $request, Menu $menu): RedirectResponse

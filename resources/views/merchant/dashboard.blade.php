@@ -11,13 +11,19 @@
             <h1 class="text-2xl font-extrabold text-slate-900 mt-0.5">{{ $restaurant->name }}</h1>
             <p class="text-xs text-slate-500 mt-1">{{ $restaurant->address }} • Jam {{ $restaurant->open_time }} - {{ $restaurant->close_time }}</p>
         </div>
-        <form method="POST" action="{{ route('merchant.toggle-open') }}">
-            @csrf
-            <button type="submit"
-                    class="px-5 py-2.5 rounded-full font-bold text-sm shadow transition {{ $restaurant->is_open ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-red-600 hover:bg-red-700 text-white' }}">
-                {{ $restaurant->is_open ? '🟢 Status: BUKA (Klik untuk Tutup)' : '🔴 Status: TUTUP (Klik untuk Buka)' }}
-            </button>
-        </form>
+        <div class="flex flex-wrap items-center gap-2.5">
+            <a href="{{ route('restaurants.show', $restaurant->slug) }}" target="_blank"
+               class="px-4 py-2.5 rounded-full border border-[#00880D] text-[#00880D] hover:bg-[#E8F5E9] font-bold text-sm transition">
+                Lihat Halaman Toko ↗
+            </a>
+            <form method="POST" action="{{ route('merchant.toggle-open') }}">
+                @csrf
+                <button type="submit"
+                        class="px-5 py-2.5 rounded-full font-bold text-sm shadow transition {{ $restaurant->is_open ? 'bg-[#00880D] hover:bg-[#006C0A] text-white' : 'bg-[#EE2737] hover:bg-red-700 text-white' }}">
+                    {{ $restaurant->is_open ? '🟢 Status: BUKA (Klik untuk Tutup)' : '🔴 Status: TUTUP (Klik untuk Buka)' }}
+                </button>
+            </form>
+        </div>
     </div>
 
     {{-- Incoming & Active Orders --}}
@@ -83,18 +89,31 @@
         <section class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 space-y-5">
             <h2 class="text-lg font-extrabold text-slate-900">Manajemen Menu ({{ $menus->count() }})</h2>
 
-            <form method="POST" action="{{ route('merchant.menus.store') }}" class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200">
+            @if($errors->any())
+                <div class="rounded-xl bg-red-50 border border-red-200 p-3.5 text-xs text-red-700 space-y-1">
+                    <p class="font-bold">Gagal menyimpan data:</p>
+                    @foreach($errors->all() as $err)
+                        <p>• {{ $err }}</p>
+                    @endforeach
+                </div>
+            @endif
+
+            <form method="POST" action="{{ route('merchant.menus.store') }}" enctype="multipart/form-data" class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200">
                 @csrf
-                <input type="text" name="name" required placeholder="Nama Menu" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
-                <input type="number" name="price" required min="1000" placeholder="Harga (Rp)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                <input type="text" name="name" value="{{ old('name') }}" required placeholder="Nama Menu" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                <input type="text" name="price" value="{{ old('price') }}" required inputmode="numeric" placeholder="Harga (contoh: 24000)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
                 <select name="category" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
                     @foreach($menuCategories as $cat)
-                        <option value="{{ $cat }}">{{ $cat }}</option>
+                        <option value="{{ $cat }}" {{ old('category') === $cat ? 'selected' : '' }}>{{ $cat }}</option>
                     @endforeach
                 </select>
-                <input type="url" name="image" placeholder="URL Foto (opsional)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
-                <input type="text" name="description" placeholder="Deskripsi singkat menu" class="sm:col-span-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
-                <button type="submit" class="sm:col-span-2 py-2.5 rounded-full bg-[#F97316] hover:bg-orange-600 text-white text-sm font-bold">
+                <input type="url" name="image" value="{{ old('image') }}" placeholder="URL Foto (opsional)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                <div class="sm:col-span-2">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Atau Upload Foto Menu (opsional, maks 2MB)</label>
+                    <input type="file" name="image_file" accept="image/*" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs">
+                </div>
+                <input type="text" name="description" value="{{ old('description') }}" placeholder="Deskripsi singkat menu" class="sm:col-span-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
+                <button type="submit" class="sm:col-span-2 py-2.5 rounded-full bg-[#00880D] hover:bg-[#006C0A] text-white text-sm font-bold transition">
                     + Tambah Menu Baru
                 </button>
             </form>

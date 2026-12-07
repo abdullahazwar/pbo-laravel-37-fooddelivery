@@ -209,6 +209,61 @@
             </div>
         </section>
 
+        {{-- 4.5 Menu Terbaru dari Mitra (Langsung Tampil di Beranda Pelanggan) --}}
+        @if(isset($latestMenus) && $latestMenus->isNotEmpty())
+            <section class="space-y-4">
+                <div class="flex items-end justify-between">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-extrabold text-[#1C1C1C]">Menu terbaru dari mitra</h2>
+                        <p class="text-xs sm:text-sm text-[#727272] mt-0.5">Menu yang baru ditambahkan mitra restoran langsung tampil di sini</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    @foreach($latestMenus as $menu)
+                        <div class="bg-white rounded-2xl border border-[#EAEAEA] hover:border-[#D0D0D0] hover:shadow-md transition p-3.5 flex flex-col justify-between gap-3">
+                            <div class="flex gap-3">
+                                <a href="{{ route('restaurants.show', $menu->restaurant->slug) }}" class="shrink-0">
+                                    <img src="{{ $menu->image ?: ($menu->restaurant->cover_image ?: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=400&q=80') }}"
+                                         alt="{{ $menu->name }}"
+                                         class="w-20 h-20 rounded-xl object-cover bg-[#F7F7F7]">
+                                </a>
+                                <div class="min-w-0 flex-1">
+                                    <a href="{{ route('restaurants.show', $menu->restaurant->slug) }}"
+                                       class="font-extrabold text-sm text-[#1C1C1C] hover:text-[#00880D] line-clamp-1">
+                                        {{ $menu->name }}
+                                    </a>
+                                    <a href="{{ route('restaurants.show', $menu->restaurant->slug) }}"
+                                       class="block text-[11px] font-semibold text-[#727272] hover:text-[#00880D] truncate mt-0.5">
+                                        {{ $menu->restaurant->name }}
+                                    </a>
+                                    @if($menu->description)
+                                        <p class="text-[11px] text-[#727272] line-clamp-2 mt-1">{{ $menu->description }}</p>
+                                    @endif
+                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-between pt-2.5 border-t border-[#F2F2F2]">
+                                <span class="font-extrabold text-sm text-[#1C1C1C]">Rp {{ number_format($menu->price, 0, ',', '.') }}</span>
+                                @if($menu->restaurant->is_open)
+                                    <button type="button"
+                                            @click="quickAddToCart({{ $menu->id }})"
+                                            class="px-4 py-1.5 rounded-full border-2 border-[#00880D] text-[#00880D] hover:bg-[#00880D] hover:text-white text-xs font-extrabold transition">
+                                        Tambah
+                                    </button>
+                                @else
+                                    <span class="text-[11px] font-bold text-[#EE2737]">Resto Tutup</span>
+                                @endif
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </section>
+        @endif
+
+        {{-- Toast Feedback for Quick Add --}}
+        <div x-show="toast" x-cloak class="fixed bottom-5 right-5 z-50 bg-[#101820] text-white px-5 py-3 rounded-full shadow-xl text-sm font-bold" x-text="toast"></div>
+
         {{-- 5. GoFood Restaurant Listing Grid --}}
         <section id="katalog-resto" class="space-y-5 scroll-mt-24">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -393,6 +448,33 @@
             lat: config.location.lat,
             lng: config.location.lng,
             activeOrderStatus: config.initialActiveStatus,
+            toast: '',
+            async quickAddToCart(menuId, replaceCart = false) {
+                const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+                const res = await fetch(@js(route('api.cart.add')), {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrf
+                    },
+                    body: JSON.stringify({ menu_id: menuId, quantity: 1, replace_cart: replaceCart })
+                });
+                const data = await res.json();
+                if (res.status === 409 && data.conflict) {
+                    if (confirm(data.message)) {
+                        return this.quickAddToCart(menuId, true);
+                    }
+                    return;
+                }
+                if (!res.ok) {
+                    alert(data.message || 'Gagal menambahkan ke keranjang.');
+                    return;
+                }
+                window.dispatchEvent(new CustomEvent('cart-updated', { detail: data }));
+                this.toast = '✓ Menu ditambahkan ke keranjang';
+                setTimeout(() => this.toast = '', 2000);
+            },
             init() {
                 this.fetchRestaurants();
                 if (config.activeOrderStatusUrl) {
