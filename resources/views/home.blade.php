@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'AntarRasa — Pesan Makanan Favoritmu Sekarang!')
+@section('title', 'Cicipin macam-macam resto paling top — AntarRasa')
 
 @section('content')
 <div x-data="homepageCatalog({
@@ -13,140 +13,234 @@
      x-init="init()"
      @location-updated.window="onLocationUpdated($event.detail)">
 
-    {{-- Location Permission Prompt Banner (Dismissible) --}}
-    <div x-show="showLocationPrompt" x-cloak class="bg-orange-50 border-b border-orange-100">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
-            <span class="text-slate-700">📍 Aktifkan lokasi GPS agar jarak restoran dan estimasi ongkir terhitung otomatis.</span>
-            <div class="flex items-center gap-2">
-                <button type="button" @click="$dispatch('open-location-modal'); showLocationPrompt = false"
-                        class="px-3 py-1 rounded-full bg-[#F97316] text-white font-semibold hover:bg-orange-600">Atur Lokasi</button>
-                <button type="button" @click="showLocationPrompt = false" class="text-slate-500 hover:text-slate-700 px-2">Nanti</button>
+    {{-- 1. GoFood-Style Hero Banner with Culinary Photography & Floating Location/Search Card --}}
+    <section class="relative">
+        <div class="relative min-h-[340px] sm:min-h-[390px] flex items-center bg-[#101820] overflow-hidden">
+            <img src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1600&q=80"
+                 alt="Kuliner favorit"
+                 class="absolute inset-0 w-full h-full object-cover opacity-50">
+            <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/45 to-black/30"></div>
+
+            <div class="relative max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-10 pb-24 sm:pb-28">
+                <div class="max-w-2xl space-y-3">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EE2737] text-white text-xs font-extrabold tracking-wide shadow-sm">
+                        🍽️ Pesan-Antar Kuliner Lokal
+                    </span>
+                    <h1 class="text-3xl sm:text-5xl font-extrabold text-white tracking-tight leading-[1.12]">
+                        Cicipin macam-macam resto paling top
+                    </h1>
+                    <p class="text-white/90 text-sm sm:text-base font-medium max-w-xl">
+                        Dari ayam geprek, kopi susu, hingga nasi padang favorit—pesan cepat, bayar QRIS atau COD, dan lacak kurir secara langsung.
+                    </p>
+                </div>
             </div>
         </div>
-    </div>
 
-    {{-- 2. Hero & Live Search Bar --}}
-    <section class="bg-gradient-to-br from-orange-500 via-[#F97316] to-amber-500 text-white">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
-            <div class="max-w-2xl">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 text-xs font-semibold backdrop-blur-xs mb-3">
-                    🔥 Pesan-Antar Cepat • Ongkir Transparan
-                </span>
-                <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
-                    Makanan hangat dari dapur lokal, langsung ke pintu rumahmu
-                </h1>
-                <p class="text-orange-50 mt-2 text-sm sm:text-base">
-                    Temukan restoran terdekat, pilih menu favorit, bayar QRIS atau COD, dan lacak kurir secara real-time.
-                </p>
-
-                {{-- Search Input --}}
-                <div class="mt-6 flex items-center bg-white rounded-full p-1.5 shadow-lg max-w-xl">
-                    <span class="pl-3.5 text-slate-400">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                    </span>
-                    <input type="text"
-                           x-model="search"
-                           @input.debounce.300ms="fetchRestaurants()"
-                           placeholder="Cari nama restoran, ayam geprek, kopi, bakso..."
-                           class="flex-1 px-3 py-2 text-sm text-slate-800 placeholder-slate-400 focus:outline-none bg-transparent">
-                    <button type="button" @click="fetchRestaurants()"
-                            class="px-5 py-2 rounded-full bg-[#F97316] hover:bg-orange-600 text-white text-sm font-bold transition">
-                        Cari
+        {{-- Floating Elevated White Location & Search Card (GoFood Signature) --}}
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 -mt-14 relative z-20">
+            <div class="bg-white rounded-3xl shadow-xl border border-[#EAEAEA] p-4 sm:p-5">
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+                    {{-- Location Trigger --}}
+                    <button type="button"
+                            @click="$dispatch('open-location-modal')"
+                            class="md:col-span-5 flex items-center gap-3 px-4 py-3 rounded-2xl bg-[#F7F7F7] hover:bg-[#EFEFEF] border border-[#E8E8E8] text-left transition min-w-0">
+                        <span class="w-9 h-9 rounded-full bg-red-50 text-[#EE2737] flex items-center justify-center shrink-0">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"/></svg>
+                        </span>
+                        <div class="min-w-0 flex-1">
+                            <span class="block text-[11px] font-bold uppercase tracking-wide text-[#727272]">Lokasimu</span>
+                            <span class="block text-sm font-bold text-[#1C1C1C] truncate" x-text="locationAddress"></span>
+                        </div>
                     </button>
-                </div>
 
-                {{-- Slim Promo Strip --}}
-                <div class="mt-4 flex flex-wrap gap-2 text-xs font-medium text-orange-50">
-                    <span class="px-3 py-1 rounded-full bg-black/15">🎉 Gratis Biaya Layanan untuk Mitra Baru</span>
-                    <span class="px-3 py-1 rounded-full bg-black/15">💳 Mendukung QRIS, VA, E-Wallet & COD</span>
+                    {{-- Search Input --}}
+                    <div class="md:col-span-5 flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-[#F7F7F7] border border-[#E8E8E8] focus-within:border-[#00880D] focus-within:bg-white transition">
+                        <svg class="w-5 h-5 text-[#727272] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                        <input type="text"
+                               x-model="search"
+                               @input.debounce.300ms="fetchRestaurants()"
+                               @keydown.enter.prevent="scrollToCatalog()"
+                               placeholder="Lagi mau makan apa?"
+                               class="w-full text-sm font-medium text-[#1C1C1C] placeholder-[#8C8C8C] bg-transparent focus:outline-none">
+                        <button type="button" x-show="search" x-cloak @click="search=''; fetchRestaurants()" class="text-xs text-[#727272] hover:text-[#1C1C1C]">✕</button>
+                    </div>
+
+                    {{-- Green CTA Button --}}
+                    <div class="md:col-span-2">
+                        <button type="button" @click="scrollToCatalog()"
+                                class="w-full py-3.5 px-5 rounded-full bg-[#00880D] hover:bg-[#006C0A] text-white font-extrabold text-sm shadow-sm transition">
+                            Eksplor
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
     </section>
 
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-        {{-- 3. Active Order Banner (Kondisional) --}}
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-12 space-y-10">
+
+        {{-- 2. Conditional Active Order Banner --}}
         @if($activeOrder)
-            <div class="rounded-xl bg-amber-50 border border-amber-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
-                <div class="flex items-center gap-3">
-                    <span class="w-10 h-10 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center text-lg shrink-0">⚡</span>
+            <div class="rounded-2xl bg-[#E8F5E9] border border-[#B9E4C9] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-3.5">
+                    <span class="w-11 h-11 rounded-full bg-[#00880D] text-white flex items-center justify-center text-lg shrink-0 shadow-xs">🛵</span>
                     <div>
-                        <p class="text-xs font-semibold uppercase tracking-wide text-amber-700">Pesanan Aktif • {{ $activeOrder->restaurant->name }}</p>
-                        <p class="text-sm sm:text-base font-bold text-slate-900">
+                        <p class="text-xs font-bold uppercase tracking-wide text-[#006C0A]">Pesanan Aktif • {{ $activeOrder->restaurant->name }}</p>
+                        <p class="text-sm sm:text-base font-extrabold text-[#1C1C1C]">
                             #{{ $activeOrder->order_code }}
-                            <span class="text-[#F97316]">(<span x-text="activeOrderStatus">{{ $activeOrder->statusLabel() }}</span>)</span>
+                            <span class="text-[#00880D]">— <span x-text="activeOrderStatus">{{ $activeOrder->statusLabel() }}</span></span>
                         </p>
                     </div>
                 </div>
                 <a href="{{ route('orders.show', $activeOrder) }}"
-                   class="inline-flex items-center justify-center px-5 py-2 rounded-full bg-[#F97316] hover:bg-orange-600 text-white text-sm font-bold transition shrink-0">
+                   class="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-[#00880D] hover:bg-[#006C0A] text-white text-sm font-extrabold transition shrink-0">
                     Lacak Pesanan →
                 </a>
             </div>
         @endif
 
-        {{-- 4. Horizontal Category Strip --}}
-        <section>
-            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-                @php
-                    $categoryIcons = [
-                        'Semua' => '🍽️',
-                        'Nasi & Lauk' => '🍚',
-                        'Ayam & Bebek' => '🍗',
-                        'Mie & Bakso' => '🍜',
-                        'Minuman & Kopi' => '🧋',
-                        'Camilan' => '🥟',
-                        'Makanan Sehat' => '🥗',
-                    ];
-                @endphp
+        {{-- 3. GoFood Signature Curated Quick-Collection Cards ("Pilihan buat kamu") --}}
+        <section class="space-y-4">
+            <div class="flex items-end justify-between">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-[#1C1C1C]">Pilihan buat kamu</h2>
+                    <p class="text-xs sm:text-sm text-[#727272] mt-0.5">Langsung pilih koleksi resto yang paling cocok sama mood-mu</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
+                <button type="button" @click="applyPreset('nearest')"
+                        :class="activePreset === 'nearest' ? 'ring-2 ring-[#00880D] bg-[#F2FBF3]' : 'bg-white hover:shadow-md'"
+                        class="rounded-2xl border border-[#EAEAEA] p-4 text-left transition flex flex-col justify-between gap-3">
+                    <span class="w-11 h-11 rounded-2xl bg-red-50 text-2xl flex items-center justify-center">📍</span>
+                    <div>
+                        <p class="font-extrabold text-sm text-[#1C1C1C]">Terdekat</p>
+                        <p class="text-[11px] text-[#727272] mt-0.5">Cepat sampai</p>
+                    </div>
+                </button>
+
+                <button type="button" @click="applyPreset('rating')"
+                        :class="activePreset === 'rating' ? 'ring-2 ring-[#00880D] bg-[#F2FBF3]' : 'bg-white hover:shadow-md'"
+                        class="rounded-2xl border border-[#EAEAEA] p-4 text-left transition flex flex-col justify-between gap-3">
+                    <span class="w-11 h-11 rounded-2xl bg-amber-50 text-2xl flex items-center justify-center">⭐</span>
+                    <div>
+                        <p class="font-extrabold text-sm text-[#1C1C1C]">Terlaris</p>
+                        <p class="text-[11px] text-[#727272] mt-0.5">Rating 4.8+</p>
+                    </div>
+                </button>
+
+                <button type="button" @click="applyPreset('cheapest')"
+                        :class="activePreset === 'cheapest' ? 'ring-2 ring-[#00880D] bg-[#F2FBF3]' : 'bg-white hover:shadow-md'"
+                        class="rounded-2xl border border-[#EAEAEA] p-4 text-left transition flex flex-col justify-between gap-3">
+                    <span class="w-11 h-11 rounded-2xl bg-emerald-50 text-2xl flex items-center justify-center">🏷️</span>
+                    <div>
+                        <p class="font-extrabold text-sm text-[#1C1C1C]">Ongkir Hemat</p>
+                        <p class="text-[11px] text-[#727272] mt-0.5">Mulai Rp4.000</p>
+                    </div>
+                </button>
+
+                <button type="button" @click="applyPreset('open')"
+                        :class="activePreset === 'open' ? 'ring-2 ring-[#00880D] bg-[#F2FBF3]' : 'bg-white hover:shadow-md'"
+                        class="rounded-2xl border border-[#EAEAEA] p-4 text-left transition flex flex-col justify-between gap-3">
+                    <span class="w-11 h-11 rounded-2xl bg-green-50 text-2xl flex items-center justify-center">⚡</span>
+                    <div>
+                        <p class="font-extrabold text-sm text-[#1C1C1C]">Buka Sekarang</p>
+                        <p class="text-[11px] text-[#727272] mt-0.5">Siap langsung masak</p>
+                    </div>
+                </button>
+
+                <button type="button" @click="selectCategory('Minuman & Kopi')"
+                        :class="category === 'Minuman & Kopi' ? 'ring-2 ring-[#00880D] bg-[#F2FBF3]' : 'bg-white hover:shadow-md'"
+                        class="rounded-2xl border border-[#EAEAEA] p-4 text-left transition flex flex-col justify-between gap-3">
+                    <span class="w-11 h-11 rounded-2xl bg-orange-50 text-2xl flex items-center justify-center">🧋</span>
+                    <div>
+                        <p class="font-extrabold text-sm text-[#1C1C1C]">Ngopi & Segar</p>
+                        <p class="text-[11px] text-[#727272] mt-0.5">Kopi & minuman</p>
+                    </div>
+                </button>
+
+                <button type="button" @click="selectCategory('Makanan Sehat')"
+                        :class="category === 'Makanan Sehat' ? 'ring-2 ring-[#00880D] bg-[#F2FBF3]' : 'bg-white hover:shadow-md'"
+                        class="rounded-2xl border border-[#EAEAEA] p-4 text-left transition flex flex-col justify-between gap-3">
+                    <span class="w-11 h-11 rounded-2xl bg-lime-50 text-2xl flex items-center justify-center">🥗</span>
+                    <div>
+                        <p class="font-extrabold text-sm text-[#1C1C1C]">Menu Sehat</p>
+                        <p class="text-[11px] text-[#727272] mt-0.5">Salad & bowl</p>
+                    </div>
+                </button>
+            </div>
+        </section>
+
+        {{-- 4. GoFood Signature Circular Food Photo Category Strip ("Aneka kuliner menarik") --}}
+        <section class="space-y-4">
+            <h2 class="text-xl sm:text-2xl font-extrabold text-[#1C1C1C]">Aneka kuliner menarik</h2>
+
+            @php
+                $categoryPhotos = [
+                    'Semua' => 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=240&q=80',
+                    'Nasi & Lauk' => 'https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=240&q=80',
+                    'Ayam & Bebek' => 'https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?auto=format&fit=crop&w=240&q=80',
+                    'Mie & Bakso' => 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=240&q=80',
+                    'Minuman & Kopi' => 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=240&q=80',
+                    'Camilan' => 'https://images.unsplash.com/photo-1563245372-f21724e3856d?auto=format&fit=crop&w=240&q=80',
+                    'Makanan Sehat' => 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=240&q=80',
+                ];
+            @endphp
+
+            <div class="flex items-start gap-5 overflow-x-auto no-scrollbar pb-2">
                 @foreach(array_merge(['Semua'], $categories) as $cat)
                     <button type="button"
                             @click="selectCategory(@js($cat))"
-                            :class="category === @js($cat)
-                                ? 'bg-[#F97316] text-white border-[#F97316] shadow-sm'
-                                : 'bg-white text-slate-700 border-slate-200 hover:border-orange-300'"
-                            class="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full border text-sm font-semibold transition">
-                        <span>{{ $categoryIcons[$cat] ?? '🍴' }}</span>
-                        <span>{{ $cat }}</span>
+                            class="group shrink-0 flex flex-col items-center gap-2.5 w-20 sm:w-24 focus:outline-none">
+                        <div :class="category === @js($cat)
+                                ? 'ring-[3px] ring-[#00880D] ring-offset-2'
+                                : 'ring-1 ring-[#E8E8E8] group-hover:ring-[#00880D]/60'"
+                             class="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden bg-[#F7F7F7] transition">
+                            <img src="{{ $categoryPhotos[$cat] ?? $categoryPhotos['Semua'] }}"
+                                 alt="{{ $cat }}"
+                                 class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                        </div>
+                        <span :class="category === @js($cat) ? 'text-[#00880D] font-extrabold' : 'text-[#1C1C1C] font-semibold'"
+                              class="text-xs text-center leading-snug">
+                            {{ $cat }}
+                        </span>
                     </button>
                 @endforeach
             </div>
         </section>
 
-        {{-- 5. Restaurant Listing Grid + Sort & Filter Bar --}}
-        <section class="space-y-4">
+        {{-- 5. GoFood Restaurant Listing Grid --}}
+        <section id="katalog-resto" class="space-y-5 scroll-mt-24">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                    <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">🔥 Restoran Terdekat & Populer</h2>
-                    <p class="text-xs text-slate-500" x-show="!loading" x-text="`Menampilkan ${restaurants.length} restoran di sekitarmu`"></p>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-[#1C1C1C]">Rekomendasi resto buat kamu</h2>
+                    <p class="text-xs sm:text-sm text-[#727272] mt-0.5" x-show="!loading" x-text="`Menampilkan ${restaurants.length} restoran terbaik di sekitarmu`"></p>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2.5">
-                    {{-- Toggle Buka Sekarang --}}
-                    <label class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white border border-slate-200 text-sm font-semibold text-slate-700 cursor-pointer select-none">
-                        <input type="checkbox" x-model="openOnly" @change="fetchRestaurants()" class="accent-[#F97316] w-4 h-4 rounded">
+                <div class="flex flex-wrap items-center gap-2">
+                    <label class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#F7F7F7] hover:bg-[#EFEFEF] border border-[#E8E8E8] text-xs sm:text-sm font-bold text-[#1C1C1C] cursor-pointer select-none transition">
+                        <input type="checkbox" x-model="openOnly" @change="fetchRestaurants()" class="accent-[#00880D] w-4 h-4 rounded">
                         <span>Buka Sekarang</span>
                     </label>
 
-                    {{-- Dropdown Urutkan --}}
                     <select x-model="sort" @change="fetchRestaurants()"
-                            class="px-4 py-2 rounded-full bg-white border border-slate-200 text-sm font-semibold text-slate-700 focus:border-[#F97316] focus:outline-none">
-                        <option value="nearest">Urutkan: Terdekat</option>
-                        <option value="rating">Urutkan: Rating Tertinggi</option>
-                        <option value="cheapest">Urutkan: Ongkir Termurah</option>
+                            class="px-4 py-2 rounded-full bg-[#F7F7F7] border border-[#E8E8E8] text-xs sm:text-sm font-bold text-[#1C1C1C] focus:border-[#00880D] focus:outline-none">
+                        <option value="nearest">Terdekat</option>
+                        <option value="rating">Rating Tertinggi</option>
+                        <option value="cheapest">Ongkir Termurah</option>
                     </select>
                 </div>
             </div>
 
-            {{-- Loading State (Skeleton Screen) --}}
+            {{-- Skeleton Loading --}}
             <div x-show="loading" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
                 <template x-for="i in 4" :key="i">
-                    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden animate-pulse">
-                        <div class="aspect-video bg-slate-200"></div>
-                        <div class="p-4 space-y-3">
-                            <div class="h-4 bg-slate-200 rounded w-3/4"></div>
-                            <div class="h-3 bg-slate-200 rounded w-1/2"></div>
-                            <div class="h-3 bg-slate-200 rounded w-2/3"></div>
+                    <div class="bg-white rounded-2xl border border-[#EAEAEA] overflow-hidden animate-pulse">
+                        <div class="aspect-[16/10] bg-[#EFEFEF]"></div>
+                        <div class="p-4 space-y-2.5">
+                            <div class="h-4 bg-[#EFEFEF] rounded w-3/4"></div>
+                            <div class="h-3 bg-[#EFEFEF] rounded w-1/2"></div>
+                            <div class="h-3 bg-[#EFEFEF] rounded w-2/3"></div>
                         </div>
                     </div>
                 </template>
@@ -154,103 +248,130 @@
 
             {{-- Empty State --}}
             <div x-show="!loading && restaurants.length === 0" x-cloak
-                 class="bg-white rounded-xl border border-slate-200 p-10 text-center">
+                 class="bg-[#FAFAFA] rounded-3xl border border-[#EAEAEA] p-12 text-center">
                 <div class="text-5xl mb-3">🍽️</div>
-                <h3 class="text-lg font-bold text-slate-900">Restoran atau menu tidak ditemukan</h3>
-                <p class="text-sm text-slate-500 mt-1">Coba ubah kata kunci pencarian atau reset filter yang aktif.</p>
+                <h3 class="text-lg font-extrabold text-[#1C1C1C]">Resto atau menu belum ketemu</h3>
+                <p class="text-sm text-[#727272] mt-1">Coba kata kunci lain atau tampilkan semua kategori lagi.</p>
                 <button type="button" @click="resetFilters()"
-                        class="mt-4 px-5 py-2.5 rounded-full bg-[#F97316] hover:bg-orange-600 text-white text-sm font-bold transition">
+                        class="mt-5 px-6 py-2.5 rounded-full bg-[#00880D] hover:bg-[#006C0A] text-white text-sm font-extrabold transition">
                     Reset Filter
                 </button>
             </div>
 
-            {{-- Restaurant Cards Grid --}}
+            {{-- GoFood Restaurant Cards --}}
             <div x-show="!loading && restaurants.length > 0" x-cloak
                  class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
                 <template x-for="resto in restaurants" :key="resto.id">
                     <a :href="resto.url"
-                       class="group bg-white rounded-xl border border-slate-200/90 hover:border-orange-300 hover:shadow-md transition overflow-hidden flex flex-col">
-                        <div class="relative aspect-video bg-slate-100 overflow-hidden">
+                       class="group bg-white rounded-2xl border border-[#EAEAEA] hover:border-[#D0D0D0] hover:shadow-lg transition duration-200 overflow-hidden flex flex-col">
+                        {{-- Card Image --}}
+                        <div class="relative aspect-[16/10] bg-[#F7F7F7] overflow-hidden">
                             <img :src="resto.cover_image || 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=800&q=80'"
                                  :alt="resto.name"
                                  :class="resto.is_open ? 'group-hover:scale-105' : 'grayscale opacity-75'"
                                  class="w-full h-full object-cover transition duration-300">
+
+                            {{-- Top-left GoFood Promo / Closed Badge --}}
                             <span x-show="!resto.is_open"
-                                  class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-red-600 text-white text-xs font-bold shadow">
+                                  class="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-[#1C1C1C]/85 text-white text-[11px] font-extrabold">
                                 Tutup
                             </span>
-                            <span class="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-full bg-white/95 text-slate-800 text-xs font-bold shadow-xs"
-                                  x-text="resto.estimate_time">
+                            <span x-show="resto.is_open && Number(resto.rating) >= 4.8"
+                                  class="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-[#EE2737] text-white text-[11px] font-extrabold shadow-xs">
+                                Resto Top
+                            </span>
+
+                            {{-- Bottom-left Frosted ETA & Distance Pill --}}
+                            <span class="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-black/70 backdrop-blur-xs text-white text-[11px] font-bold"
+                                  x-text="`${resto.estimate_time} • ${resto.distance_km} km`">
                             </span>
                         </div>
 
+                        {{-- Card Body --}}
                         <div class="p-4 flex-1 flex flex-col">
-                            <div class="flex items-start justify-between gap-2">
-                                <h3 class="font-bold text-slate-900 text-base truncate group-hover:text-[#F97316] transition" x-text="resto.name"></h3>
-                            </div>
-                            <p class="text-xs text-slate-500 mt-0.5" x-text="resto.category"></p>
+                            <h3 class="font-extrabold text-[15px] text-[#1C1C1C] truncate group-hover:text-[#00880D] transition"
+                                x-text="resto.name"></h3>
+                            <p class="text-xs text-[#727272] mt-0.5 truncate" x-text="`${resto.category} • ${resto.address}`"></p>
 
-                            <div class="mt-2.5 flex items-center gap-2 text-xs font-semibold text-slate-700">
-                                <span class="text-amber-500">★ <span class="text-slate-800" x-text="Number(resto.rating).toFixed(1)"></span></span>
-                                <span class="text-slate-300">•</span>
-                                <span x-text="`${resto.distance_km} km`"></span>
-                            </div>
-
-                            {{-- Matched Menu Preview when searching --}}
+                            {{-- Matched Menu Pills on Live Search --}}
                             <div x-show="resto.matched_menus && resto.matched_menus.length > 0" class="mt-2.5 flex flex-wrap gap-1">
                                 <template x-for="m in resto.matched_menus" :key="m.name">
-                                    <span class="px-2 py-0.5 rounded-full bg-orange-50 text-[#F97316] text-[11px] font-medium truncate max-w-full" x-text="m.name"></span>
+                                    <span class="px-2 py-0.5 rounded-full bg-[#E8F5E9] text-[#006C0A] text-[11px] font-bold truncate max-w-full" x-text="m.name"></span>
                                 </template>
                             </div>
 
-                            <div class="mt-auto pt-3 flex items-center justify-between text-xs border-t border-slate-100">
-                                <span :class="resto.is_open ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'"
-                                      class="px-2.5 py-0.5 rounded-full font-bold"
-                                      x-text="resto.is_open ? 'Buka' : 'Tutup'"></span>
-                                <span class="font-semibold text-slate-700" x-text="`Ongkir Rp ${Number(resto.delivery_fee).toLocaleString('id-ID')}`"></span>
+                            {{-- GoFood Bottom Rating + Delivery Fee Row --}}
+                            <div class="mt-auto pt-3 flex items-center justify-between text-xs border-t border-[#F2F2F2]">
+                                <div class="flex items-center gap-1 font-extrabold text-[#1C1C1C]">
+                                    <span class="text-[#F59E0B] text-sm">★</span>
+                                    <span x-text="Number(resto.rating).toFixed(1)"></span>
+                                    <span class="text-[#C4C4C4] mx-1">•</span>
+                                    <span :class="resto.is_open ? 'text-[#00880D]' : 'text-[#EE2737]'"
+                                          x-text="resto.is_open ? 'Buka' : 'Tutup'"></span>
+                                </div>
+                                <span class="font-bold text-[#4A4A4A]" x-text="`Ongkir Rp ${Number(resto.delivery_fee).toLocaleString('id-ID')}`"></span>
                             </div>
                         </div>
                     </a>
                 </template>
             </div>
         </section>
+
+        {{-- 6. Partner CTA Banner (Merchant & Courier) --}}
+        <section class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+            <div class="rounded-3xl bg-[#FFF5F5] border border-red-100 p-6 flex items-center justify-between gap-4">
+                <div>
+                    <span class="text-[11px] font-extrabold uppercase tracking-wide text-[#EE2737]">Mitra Usaha</span>
+                    <h3 class="font-extrabold text-[#1C1C1C] text-lg mt-0.5">Punya usaha kuliner?</h3>
+                    <p class="text-xs sm:text-sm text-[#4A4A4A] mt-1">Gabung jadi mitra restoran & jangkau pelanggan baru tiap hari.</p>
+                </div>
+                <a href="{{ route('register', ['role' => 'merchant']) }}"
+                   class="shrink-0 px-5 py-2.5 rounded-full bg-[#EE2737] hover:bg-red-700 text-white text-xs sm:text-sm font-extrabold transition">
+                    Daftar Resto
+                </a>
+            </div>
+
+            <div class="rounded-3xl bg-[#F2FBF3] border border-[#CBEBD0] p-6 flex items-center justify-between gap-4">
+                <div>
+                    <span class="text-[11px] font-extrabold uppercase tracking-wide text-[#00880D]">Mitra Kurir</span>
+                    <h3 class="font-extrabold text-[#1C1C1C] text-lg mt-0.5">Ingin penghasilan fleksibel?</h3>
+                    <p class="text-xs sm:text-sm text-[#4A4A4A] mt-1">Atur jadwal online-mu sendiri dan nikmati pendapatan ongkir transparan.</p>
+                </div>
+                <a href="{{ route('register', ['role' => 'courier']) }}"
+                   class="shrink-0 px-5 py-2.5 rounded-full bg-[#00880D] hover:bg-[#006C0A] text-white text-xs sm:text-sm font-extrabold transition">
+                    Gabung Kurir
+                </a>
+            </div>
+        </section>
     </div>
 
-    {{-- 6. Footer & CTA Mitra --}}
-    <footer class="mt-14 bg-white border-t border-slate-200">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div class="rounded-xl bg-orange-50 border border-orange-100 p-5 flex items-center justify-between gap-4">
-                    <div>
-                        <h3 class="font-extrabold text-slate-900">Punya Usaha Kuliner?</h3>
-                        <p class="text-sm text-slate-600 mt-0.5">Jangkau lebih banyak pelanggan lokal di sekitarmu.</p>
+    {{-- 7. GoFood-Style Dark Charcoal Footer --}}
+    <footer class="bg-[#101820] text-white mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-8 border-b border-white/10">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-[#EE2737] text-white flex items-center justify-center">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 3v7a3 3 0 006 0V3M11 10v11M17 3v18"/>
+                        </svg>
                     </div>
-                    <a href="{{ route('register', ['role' => 'merchant']) }}"
-                       class="shrink-0 px-4 py-2.5 rounded-full bg-[#F97316] hover:bg-orange-600 text-white text-xs sm:text-sm font-bold transition">
-                        Daftar Mitra Restoran
-                    </a>
+                    <div>
+                        <span class="font-extrabold text-xl tracking-tight">antar<span class="text-[#EE2737]">rasa</span></span>
+                        <p class="text-xs text-white/60">Cicipin macam-macam resto paling top di sekitarmu</p>
+                    </div>
                 </div>
 
-                <div class="rounded-xl bg-slate-50 border border-slate-200 p-5 flex items-center justify-between gap-4">
-                    <div>
-                        <h3 class="font-extrabold text-slate-900">Ingin Penghasilan Tambahan?</h3>
-                        <p class="text-sm text-slate-600 mt-0.5">Waktu fleksibel, ongkir langsung masuk catatan pendapatan.</p>
-                    </div>
-                    <a href="{{ route('register', ['role' => 'courier']) }}"
-                       class="shrink-0 px-4 py-2.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold transition">
-                        Gabung Jadi Kurir
-                    </a>
+                <div class="flex flex-wrap gap-5 text-sm font-semibold text-white/80">
+                    <a href="{{ route('home') }}" class="hover:text-white transition">Beranda</a>
+                    <a href="{{ route('register', ['role' => 'merchant']) }}" class="hover:text-white transition">Daftar Mitra Restoran</a>
+                    <a href="{{ route('register', ['role' => 'courier']) }}" class="hover:text-white transition">Daftar Kurir</a>
+                    <a href="{{ route('login') }}" class="hover:text-white transition">Masuk</a>
                 </div>
             </div>
 
-            <div class="pt-6 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+            <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/50">
                 <p>© {{ date('Y') }} AntarRasa — Web Aplikasi Layanan Pesan-Antar Makanan.</p>
-                <div class="flex items-center gap-4">
-                    <a href="{{ route('home') }}" class="hover:text-[#F97316]">Beranda</a>
-                    <a href="{{ route('register', ['role' => 'merchant']) }}" class="hover:text-[#F97316]">Mitra Restoran</a>
-                    <a href="{{ route('register', ['role' => 'courier']) }}" class="hover:text-[#F97316]">Kurir</a>
-                    <a href="{{ route('login') }}" class="hover:text-[#F97316]">Masuk</a>
-                </div>
+                <p>Pembayaran QRIS • Virtual Account • E-Wallet • COD</p>
             </div>
         </div>
     </footer>
@@ -267,9 +388,10 @@
             category: 'Semua',
             openOnly: false,
             sort: 'nearest',
+            activePreset: 'nearest',
+            locationAddress: config.location.address,
             lat: config.location.lat,
             lng: config.location.lng,
-            showLocationPrompt: true,
             activeOrderStatus: config.initialActiveStatus,
             init() {
                 this.fetchRestaurants();
@@ -296,21 +418,40 @@
                 }
                 this.loading = false;
             },
+            applyPreset(preset) {
+                this.activePreset = preset;
+                this.category = 'Semua';
+                if (preset === 'open') {
+                    this.openOnly = true;
+                    this.sort = 'nearest';
+                } else {
+                    this.openOnly = false;
+                    this.sort = preset;
+                }
+                this.fetchRestaurants();
+                this.scrollToCatalog();
+            },
             selectCategory(cat) {
                 this.category = cat;
+                this.activePreset = '';
                 this.fetchRestaurants();
+            },
+            scrollToCatalog() {
+                this.fetchRestaurants();
+                document.getElementById('katalog-resto')?.scrollIntoView({ behavior: 'smooth' });
             },
             resetFilters() {
                 this.search = '';
                 this.category = 'Semua';
                 this.openOnly = false;
                 this.sort = 'nearest';
+                this.activePreset = 'nearest';
                 this.fetchRestaurants();
             },
             onLocationUpdated(loc) {
+                this.locationAddress = loc.address;
                 this.lat = loc.lat;
                 this.lng = loc.lng;
-                this.showLocationPrompt = false;
                 this.fetchRestaurants();
             },
             async pollActiveOrder() {

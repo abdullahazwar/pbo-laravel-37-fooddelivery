@@ -7,9 +7,12 @@
 @theme {
     --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
-    --color-primary: #F97316;
-    --color-primary-hover: #EA580C;
-    --color-surface: #F8FAFC;
+    --color-gofood-green: #00880D;
+    --color-gofood-green-dark: #006C0A;
+    --color-gofood-red: #EE2737;
+    --color-gofood-ink: #1C1C1C;
+    --color-gofood-muted: #727272;
+    --color-surface: #FFFFFF;
 }
 
 .no-scrollbar::-webkit-scrollbar {

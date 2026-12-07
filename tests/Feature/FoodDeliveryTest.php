@@ -26,7 +26,7 @@ class FoodDeliveryTest extends TestCase
     {
         $this->get('/')
             ->assertOk()
-            ->assertSee('Makanan hangat dari dapur lokal');
+            ->assertSee('Cicipin macam-macam resto paling top');
 
         $this->getJson('/api/restaurants?q=Geprek&open_only=1')
             ->assertOk()
