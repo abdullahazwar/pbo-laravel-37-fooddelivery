@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Cicipin macam-macam resto paling top — AntarRasa')</title>
+    <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('favicon.png') }}">
+    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
+    <link rel="apple-touch-icon" href="{{ asset('favicon.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -37,18 +40,11 @@
     {{-- GoFood-style Clean White Sticky Navbar --}}
     <header class="sticky top-0 z-40 bg-white border-b border-[#EAEAEA]">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[68px] flex items-center justify-between gap-3">
-            {{-- Left: GoFood-inspired Red Emblem + Bold Wordmark --}}
-            <a href="{{ route('home') }}" class="flex items-center gap-2.5 shrink-0">
-                <div class="w-9 h-9 rounded-full bg-[#EE2737] text-white flex items-center justify-center shadow-xs">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 3v7a3 3 0 006 0V3M11 10v11M17 3v18"/>
-                    </svg>
-                </div>
-                <div class="leading-tight">
-                    <span class="font-extrabold text-xl tracking-tight text-[#1C1C1C] block">
-                        antar<span class="text-[#EE2737]">rasa</span>
-                    </span>
-                </div>
+            {{-- Left: AntarRasa Brand Logo --}}
+            <a href="{{ route('home') }}" class="flex items-center shrink-0">
+                <img src="{{ asset('images/antarrasa-logo.png') }}"
+                     alt="AntarRasa Food Delivery"
+                     class="h-11 sm:h-12 w-auto object-contain">
             </a>
 
             {{-- Center: Compact Location Selector Pill --}}
@@ -81,37 +77,56 @@
                 </button>
 
                 @auth
-                    <div class="relative" x-data="{ open: false }">
+                    @php
+                        $currentUser = auth()->user();
+                        $dropdownRoleLabel = \App\Support\RoleMenu::roleLabel($currentUser);
+                        $dropdownMenuItems = \App\Support\RoleMenu::items($currentUser);
+                        $ownDashboardRoute = \App\Support\RoleMenu::dashboardRouteName($currentUser);
+                    @endphp
+                    <div class="relative hidden md:block" x-data="{ open: false }">
                         <button type="button" @click="open = !open"
                                 class="flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-full border border-[#E8E8E8] hover:border-[#00880D] bg-white transition">
                             <span class="w-7 h-7 rounded-full bg-[#E8F5E9] text-[#00880D] font-extrabold text-xs flex items-center justify-center uppercase">
-                                {{ substr(auth()->user()->name, 0, 1) }}
+                                {{ substr($currentUser->name, 0, 1) }}
                             </span>
-                            <span class="text-sm font-bold text-[#1C1C1C] hidden md:inline max-w-[110px] truncate">{{ auth()->user()->name }}</span>
+                            <span class="text-sm font-bold text-[#1C1C1C] max-w-[110px] truncate">{{ $currentUser->name }}</span>
                         </button>
 
                         <div x-show="open" x-cloak @click.outside="open = false"
-                             class="absolute right-0 mt-2 w-56 rounded-2xl bg-white shadow-xl border border-[#EAEAEA] py-1.5 z-50">
-                            <div class="px-4 py-2.5 border-b border-[#F2F2F2]">
-                                <p class="text-sm font-bold text-[#1C1C1C] truncate">{{ auth()->user()->name }}</p>
-                                <p class="text-xs text-[#727272] capitalize">Peran: {{ auth()->user()->role }}</p>
+                             class="absolute right-0 mt-2 w-64 rounded-2xl bg-white shadow-xl border border-[#EAEAEA] overflow-hidden z-50">
+                            <div class="px-4 py-3 border-b border-[#F2F2F2] bg-[#FAFAFA]">
+                                <p class="text-sm font-bold text-[#1C1C1C] truncate">{{ $currentUser->name }}</p>
+                                <p class="text-xs text-[#727272]">Peran: {{ $dropdownRoleLabel }}</p>
                             </div>
-                            @if(auth()->user()->isMerchant())
-                                <a href="{{ route('merchant.dashboard') }}" class="block px-4 py-2 text-sm font-medium text-[#1C1C1C] hover:bg-[#F7F7F7] hover:text-[#00880D]">Dasbor Restoran</a>
-                            @elseif(auth()->user()->isCourier())
-                                <a href="{{ route('courier.dashboard') }}" class="block px-4 py-2 text-sm font-medium text-[#1C1C1C] hover:bg-[#F7F7F7] hover:text-[#00880D]">Dasbor Kurir</a>
-                            @elseif(auth()->user()->isAdmin())
-                                <a href="{{ route('admin.dashboard') }}" class="block px-4 py-2 text-sm font-medium text-[#1C1C1C] hover:bg-[#F7F7F7] hover:text-[#00880D]">Dasbor Admin</a>
-                            @endif
-                            <a href="{{ route('orders.index') }}" class="block px-4 py-2 text-sm font-medium text-[#1C1C1C] hover:bg-[#F7F7F7] hover:text-[#00880D]">Riwayat Pesanan</a>
-                            <form method="POST" action="{{ route('logout') }}">
-                                @csrf
-                                <button type="submit" class="w-full text-left px-4 py-2 text-sm font-semibold text-[#EE2737] hover:bg-red-50">Keluar</button>
-                            </form>
+                            <nav aria-label="Navigasi Profil" class="p-2 space-y-1">
+                                @foreach($dropdownMenuItems as $menuItem)
+                                    @php
+                                        $isDropdownActive = match ($menuItem['key']) {
+                                            'dashboard' => request()->routeIs($ownDashboardRoute),
+                                            'history' => request()->routeIs('orders.index'),
+                                            'settings' => request()->routeIs('settings.*'),
+                                            default => false,
+                                        };
+                                    @endphp
+                                    <a href="{{ $menuItem['url'] }}"
+                                       @click="open = false"
+                                       class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm transition {{ $isDropdownActive ? 'bg-[#00880D] text-white font-bold shadow-2xs' : 'text-[#1C1C1C] font-medium hover:bg-[#F3F4F6] hover:text-[#00880D]' }}">
+                                        <span class="flex items-center gap-2.5">
+                                            <x-nav-icon :name="$menuItem['icon_key']" class="w-4 h-4 {{ $isDropdownActive ? 'text-white' : 'text-[#727272]' }}" />
+                                            <span>{{ $menuItem['label'] }}</span>
+                                        </span>
+                                        @if(isset($menuItem['badge']))
+                                            <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full {{ $isDropdownActive ? 'bg-white/20 text-white' : 'bg-[#E8F5E9] text-[#00880D]' }}">
+                                                {{ $menuItem['badge'] }}
+                                            </span>
+                                        @endif
+                                    </a>
+                                @endforeach
+                            </nav>
                         </div>
                     </div>
                 @else
-                    <a href="{{ route('login') }}" class="px-5 py-2 rounded-full text-sm font-bold bg-[#00880D] hover:bg-[#006C0A] text-white transition">Masuk</a>
+                    <a href="{{ route('login') }}" class="hidden md:inline-flex px-5 py-2 rounded-full text-sm font-bold bg-[#00880D] hover:bg-[#006C0A] text-white transition">Masuk</a>
                 @endauth
             </div>
         </div>
@@ -134,9 +149,12 @@
     @endif
 
     {{-- Main Content --}}
-    <main class="flex-1">
+    <main class="flex-1 pb-20 md:pb-0">
         @yield('content')
     </main>
+
+    {{-- Gojek-style Mobile Sticky Bottom Navigation Panel --}}
+    <x-mobile-bottom-nav />
 
     {{-- Slide-Over Cart Drawer --}}
     <div x-show="cartOpen" x-cloak class="fixed inset-0 z-50 overflow-hidden">

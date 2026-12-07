@@ -12,7 +12,7 @@
          tip: {{ (int) old('tip_amount', 0) }},
          voucherCode: @js(old('voucher_code', $appliedVoucherCode ?? '')),
          voucherMsg: '',
-         paymentMethod: @js(old('payment_method', ($wallet->balance >= $total ? 'antarpay' : 'qris'))),
+         paymentMethod: @js(old('payment_method', $defaultPaymentMethod ?? ($wallet->balance >= $total ? 'antarpay' : 'qris'))),
          get grandTotal() {
              return Math.max(0, this.subtotal + this.deliveryFee + this.serviceFee + Number(this.tip || 0) - this.discount);
          },

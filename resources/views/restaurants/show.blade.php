@@ -59,7 +59,7 @@
     </div>
 
     {{-- Feedback Toast --}}
-    <div x-show="toast" x-cloak class="fixed bottom-5 right-5 z-50 bg-[#101820] text-white px-5 py-3 rounded-full shadow-xl text-sm font-bold" x-text="toast"></div>
+    <div x-show="toast" x-cloak class="fixed bottom-20 md:bottom-5 right-5 z-50 bg-[#101820] text-white px-5 py-3 rounded-full shadow-xl text-sm font-bold" x-text="toast"></div>
 
     {{-- Categorized Menu Grid with Real-Time Stock & Variants --}}
     @forelse($groupedMenus as $categoryName => $menus)

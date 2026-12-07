@@ -5,12 +5,11 @@
 @section('content')
 <div class="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-8">
     <div class="flex flex-wrap items-center justify-between gap-3">
-        <h1 class="text-2xl font-extrabold text-slate-900">Pesanan & Dompet AntarPay</h1>
-        <x-back-button :href="route('home')" label="Kembali ke Beranda" />
+        <h1 class="text-2xl font-extrabold text-slate-900">Riwayat Pesanan</h1>
     </div>
 
     {{-- AntarPay Customer Wallet & Instant Top-Up --}}
-    <section class="bg-white rounded-2xl border border-slate-200 p-6 grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+    <section id="saldo" class="scroll-mt-24 bg-white rounded-2xl border border-slate-200 p-6 grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
         <div>
             <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold uppercase">Dompet Pelanggan (Escrow Ready)</span>
             <p class="text-xs text-slate-500 mt-2">Saldo AntarPay Tersedia</p>

@@ -127,6 +127,16 @@ class OrderController extends Controller
         $discountAmount = $voucherPreview['valid'] ? (int) $voucherPreview['discount'] : 0;
 
         $wallet = $this->walletService->getOrCreateUserWallet($request->user());
+        $total = max(0, $subtotal + $deliveryFee + $serviceFee - $discountAmount);
+        $fallbackMethod = $wallet->balance >= $total ? 'antarpay' : 'qris';
+        $preferredMethod = $request->user()->default_payment_method;
+        if (! $preferredMethod || ! array_key_exists($preferredMethod, Payment::METHODS)) {
+            $preferredMethod = $fallbackMethod;
+        }
+        if ($preferredMethod === 'cod' && $total > $codMaxAmount) {
+            $preferredMethod = $fallbackMethod;
+        }
+
         $activeVouchers = Voucher::where('is_active', true)
             ->whereColumn('used_count', '<', 'quota')
             ->latest()
@@ -141,9 +151,10 @@ class OrderController extends Controller
             'serviceFee' => $serviceFee,
             'discountAmount' => $discountAmount,
             'appliedVoucherCode' => $voucherPreview['valid'] ? $voucherPreview['voucher']->code : null,
-            'total' => max(0, $subtotal + $deliveryFee + $serviceFee - $discountAmount),
+            'total' => $total,
             'location' => $loc,
             'paymentMethods' => Payment::METHODS,
+            'defaultPaymentMethod' => $preferredMethod,
             'codMaxAmount' => $codMaxAmount,
             'wallet' => $wallet,
             'activeVouchers' => $activeVouchers,

@@ -4,10 +4,12 @@ use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\Courier\DashboardController as CourierDashboardController;
+use App\Http\Controllers\Customer\DashboardController as CustomerDashboardController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Merchant\DashboardController as MerchantDashboardController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\RestaurantController;
+use App\Http\Controllers\SettingController;
 use Illuminate\Support\Facades\Route;
 
 // Public Homepage & Catalog
@@ -40,8 +42,12 @@ Route::middleware('guest')->group(function (): void {
 
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
-// Shared Order Detail, Real-Time SSE Stream, JSON Status & In-App Chat (authorized per order participant/admin)
+// Shared Order Detail, Real-Time SSE Stream, JSON Status, In-App Chat & Account Settings
 Route::middleware('auth')->group(function (): void {
+    Route::get('/settings', [SettingController::class, 'edit'])->name('settings.edit');
+    Route::put('/settings/password', [SettingController::class, 'updatePassword'])->name('settings.password.update');
+    Route::put('/settings/payment', [SettingController::class, 'updatePaymentMethod'])->name('settings.payment.update');
+
     Route::get('/orders/{order}', [OrderController::class, 'show'])->whereNumber('order')->name('orders.show');
     Route::get('/orders/{order}/status', [OrderController::class, 'statusJson'])->whereNumber('order')->name('orders.status');
     Route::get('/orders/{order}/stream', [OrderController::class, 'stream'])->whereNumber('order')->name('orders.stream');
@@ -51,8 +57,9 @@ Route::middleware('auth')->group(function (): void {
         ->name('orders.messages.store');
 });
 
-// Customer-Only Checkout, Wallet, Rating & Dispute Actions (RBAC: customer)
+// Customer-Only Dashboard, Checkout, Wallet, Rating & Dispute Actions (RBAC: customer)
 Route::middleware(['auth', 'role:customer'])->group(function (): void {
+    Route::get('/customer/dashboard', [CustomerDashboardController::class, 'index'])->name('customer.dashboard');
     Route::get('/checkout', [OrderController::class, 'checkout'])->name('checkout');
     Route::post('/orders', [OrderController::class, 'store'])->middleware('throttle:10,1')->name('orders.store');
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');

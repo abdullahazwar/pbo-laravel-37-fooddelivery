@@ -626,4 +626,126 @@ class FoodDeliveryTest extends TestCase
         $this->assertSame(Payment::STATUS_PAID, $completed->payment->status);
         $this->assertSame(Order::ESCROW_SETTLED, $completed->escrow_status);
     }
+
+    public function test_role_based_ordered_menus_customer_dashboard_and_settings(): void
+    {
+        $customer = User::where('email', 'pelanggan@foodapp.test')->firstOrFail();
+        $merchant = User::where('email', 'resto@foodapp.test')->firstOrFail();
+        $courier = User::where('email', 'kurir@foodapp.test')->firstOrFail();
+        $admin = User::where('email', 'admin@foodapp.test')->firstOrFail();
+
+        // Customer dashboard RBAC & 3-item PC menu (Dashboard -> Riwayat -> Pengaturan)
+        $this->actingAs($customer)->get('/customer/dashboard')
+            ->assertOk()
+            ->assertSeeInOrder([
+                'Dashboard',
+                'Riwayat',
+                'Pengaturan',
+            ])
+            ->assertSee('Saldo')
+            ->assertSee('Pesanan Saya');
+
+        foreach ([$merchant, $courier, $admin] as $nonCustomer) {
+            $this->actingAs($nonCustomer)->get('/customer/dashboard')->assertForbidden();
+        }
+
+        // Courier, Merchant, Admin dashboards follow 3-item order and exclude Riwayat Pesanan
+        $this->actingAs($courier)->get('/courier/dashboard')
+            ->assertOk()
+            ->assertSeeInOrder([
+                'Dashboard',
+                'Pesanan',
+                'Pengaturan',
+            ])
+            ->assertDontSee('Riwayat Pesanan');
+
+        $this->actingAs($merchant)->get('/merchant/dashboard')
+            ->assertOk()
+            ->assertSeeInOrder([
+                'Dashboard',
+                'Pesanan',
+                'Pengaturan',
+            ])
+            ->assertDontSee('Riwayat Pesanan');
+
+        $this->actingAs($admin)->get('/admin/dashboard')
+            ->assertOk()
+            ->assertSeeInOrder([
+                'Dashboard',
+                'Pesanan',
+                'Pengaturan',
+            ])
+            ->assertDontSee('Riwayat Pesanan');
+
+        // Logout is inside Setting page for every role (and not in top navbar dropdown)
+        foreach ([$customer, $courier, $merchant, $admin] as $actor) {
+            $this->actingAs($actor)->get('/settings')
+                ->assertOk()
+                ->assertSee('Keluar dari Akun');
+        }
+
+        // Settings: change password (rejects wrong current password, accepts valid update)
+        $this->actingAs($customer)
+            ->from('/settings')
+            ->put('/settings/password', [
+                'current_password' => 'wrong-password',
+                'password' => 'newpassword123',
+                'password_confirmation' => 'newpassword123',
+            ])
+            ->assertRedirect('/settings')
+            ->assertSessionHasErrors('current_password');
+
+        $this->actingAs($customer)
+            ->from('/settings')
+            ->put('/settings/password', [
+                'current_password' => 'password',
+                'password' => 'newpassword123',
+                'password_confirmation' => 'newpassword123',
+            ])
+            ->assertRedirect('/settings')
+            ->assertSessionHas('success');
+
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('newpassword123', $customer->fresh()->password));
+
+        // Settings: update default payment method -> reflected on checkout
+        $this->actingAs($customer)
+            ->from('/settings')
+            ->put('/settings/payment', [
+                'default_payment_method' => 'qris',
+            ])
+            ->assertRedirect('/settings')
+            ->assertSessionHas('success');
+
+        $this->assertSame('qris', $customer->fresh()->default_payment_method);
+
+        $menu = Menu::firstOrFail();
+        $this->actingAs($customer->fresh())
+            ->postJson('/api/cart/add', ['menu_id' => $menu->id, 'quantity' => 1])
+            ->assertOk();
+
+        $this->actingAs($customer->fresh())
+            ->get('/checkout')
+            ->assertOk()
+            ->assertViewHas('defaultPaymentMethod', 'qris');
+
+        // Responsive mobile bottom panel & PC scroll navigation rendered across home and dashboards
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Navigasi Mobile');
+
+        $this->actingAs($customer->fresh())
+            ->get('/')
+            ->assertOk()
+            ->assertSee('Navigasi Mobile')
+            ->assertSee('Total Saldo Pelanggan')
+            ->assertSeeInOrder(['Beranda', 'Dashboard', 'Riwayat', 'Pengaturan']);
+
+        $this->actingAs($courier)
+            ->get('/courier/dashboard')
+            ->assertOk()
+            ->assertSee('Navigasi Profil')
+            ->assertSee('Navigasi Mobile')
+            ->assertDontSee('Navigasi Dasbor')
+            ->assertDontSee('Riwayat Pesanan');
+    }
 }

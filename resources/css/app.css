@@ -15,6 +15,10 @@
     --color-surface: #FFFFFF;
 }
 
+html {
+    scroll-behavior: smooth;
+}
+
 .no-scrollbar::-webkit-scrollbar {
     display: none;
 }

@@ -61,7 +61,7 @@
     </div>
 
     {{-- Wallet Balance & Withdraw Card --}}
-    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <section id="saldo" class="scroll-mt-24 grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-3">
             <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold uppercase">Dompet Saldo Restoran</span>
             <p class="text-3xl font-extrabold text-[#00880D]" x-text="formatRp(walletBalance)">Rp {{ number_format($wallet->balance, 0, ',', '.') }}</p>
@@ -102,6 +102,7 @@
         </div>
     </section>
 
+    <div id="pesanan" class="scroll-mt-24 space-y-8">
     {{-- 1. Real-Time Incoming Orders Queue with Auto-Reject Countdown --}}
     <section class="space-y-3">
         <h2 class="text-lg font-extrabold text-slate-900">1. Antrean Pesanan Baru — Perlu Konfirmasi ({{ $incomingOrders->count() }})</h2>
@@ -213,6 +214,7 @@
             @endforelse
         </div>
     </section>
+    </div>
 
     {{-- 3. Menu Management (CRUD + Real-Time Stock + Variants) & Profile --}}
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">

@@ -23,9 +23,6 @@
 
             <div class="relative max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-10 pb-24 sm:pb-28">
                 <div class="max-w-2xl space-y-3">
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EE2737] text-white text-xs font-extrabold tracking-wide shadow-sm">
-                        🍽️ Pesan-Antar Kuliner Lokal
-                    </span>
                     <h1 class="text-3xl sm:text-5xl font-extrabold text-white tracking-tight leading-[1.12]">
                         Cicipin macam-macam resto paling top
                     </h1>
@@ -79,7 +76,27 @@
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-12 space-y-10">
 
-        {{-- 2. Conditional Active Order Banner --}}
+        {{-- 2. Gojek-Style Balance Card --}}
+        @auth
+            @php
+                $homeUser = auth()->user();
+                $homeBalance = \App\Support\RoleMenu::balanceFor($homeUser);
+            @endphp
+            <section class="bg-white rounded-2xl border border-[#EAEAEA] shadow-xs p-3.5 sm:p-4 flex items-center justify-between gap-3">
+                <a href="{{ route(\App\Support\RoleMenu::dashboardRouteName($homeUser)) }}#saldo"
+                   class="flex items-center gap-3 shrink-0 group">
+                    <span class="w-10 h-10 rounded-xl bg-[#E8F5E9] text-[#00880D] flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7zm13 5h5m-3 0h.01"/></svg>
+                    </span>
+                    <div>
+                        <span class="block text-[11px] font-bold text-[#727272] group-hover:text-[#00880D]">Total Saldo {{ \App\Support\RoleMenu::roleLabel($homeUser) }}</span>
+                        <span class="block text-base sm:text-lg font-extrabold text-[#1C1C1C]">Rp {{ number_format($homeBalance, 0, ',', '.') }}</span>
+                    </div>
+                </a>
+            </section>
+        @endauth
+
+        {{-- 2.5 Conditional Active Order Banner --}}
         @if($activeOrder)
             <div class="rounded-2xl bg-[#E8F5E9] border border-[#B9E4C9] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="flex items-center gap-3.5">
@@ -100,18 +117,29 @@
         @endif
 
         {{-- 3. GoFood Signature Curated Quick-Collection Cards ("Pilihan buat kamu") --}}
-        <section class="space-y-4">
-            <div class="flex items-end justify-between">
+        <section class="space-y-4" x-data="{ scrollStrip(dir) { $refs.presetTrack.scrollBy({ left: dir * 280, behavior: 'smooth' }); } }">
+            <div class="flex items-end justify-between gap-3">
                 <div>
                     <h2 class="text-xl sm:text-2xl font-extrabold text-[#1C1C1C]">Pilihan buat kamu</h2>
                     <p class="text-xs sm:text-sm text-[#727272] mt-0.5">Langsung pilih koleksi resto yang paling cocok sama mood-mu</p>
                 </div>
+                <div class="hidden md:flex items-center gap-1.5 shrink-0">
+                    <button type="button" @click="scrollStrip(-1)" aria-label="Gulir pilihan ke kiri"
+                            class="w-8 h-8 rounded-full border border-[#E8E8E8] bg-white hover:border-[#00880D] text-[#1C1C1C] flex items-center justify-center transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                    </button>
+                    <button type="button" @click="scrollStrip(1)" aria-label="Gulir pilihan ke kanan"
+                            class="w-8 h-8 rounded-full border border-[#E8E8E8] bg-white hover:border-[#00880D] text-[#1C1C1C] flex items-center justify-center transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                    </button>
+                </div>
             </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
+            <div x-ref="presetTrack"
+                 class="flex lg:grid lg:grid-cols-6 gap-3 overflow-x-auto no-scrollbar scroll-smooth snap-x snap-mandatory pb-1">
                 <button type="button" @click="applyPreset('nearest')"
                         :class="activePreset === 'nearest' ? 'ring-2 ring-[#00880D] bg-[#F2FBF3]' : 'bg-white hover:shadow-md'"
-                        class="rounded-2xl border border-[#EAEAEA] p-4 text-left transition flex flex-col justify-between gap-3">
+                        class="w-36 sm:w-40 lg:w-auto shrink-0 snap-start rounded-2xl border border-[#EAEAEA] p-4 text-left transition flex flex-col justify-between gap-3">
                     <span class="w-11 h-11 rounded-2xl bg-red-50 text-2xl flex items-center justify-center">📍</span>
                     <div>
                         <p class="font-extrabold text-sm text-[#1C1C1C]">Terdekat</p>
@@ -121,7 +149,7 @@
 
                 <button type="button" @click="applyPreset('rating')"
                         :class="activePreset === 'rating' ? 'ring-2 ring-[#00880D] bg-[#F2FBF3]' : 'bg-white hover:shadow-md'"
-                        class="rounded-2xl border border-[#EAEAEA] p-4 text-left transition flex flex-col justify-between gap-3">
+                        class="w-36 sm:w-40 lg:w-auto shrink-0 snap-start rounded-2xl border border-[#EAEAEA] p-4 text-left transition flex flex-col justify-between gap-3">
                     <span class="w-11 h-11 rounded-2xl bg-amber-50 text-2xl flex items-center justify-center">⭐</span>
                     <div>
                         <p class="font-extrabold text-sm text-[#1C1C1C]">Terlaris</p>
@@ -131,7 +159,7 @@
 
                 <button type="button" @click="applyPreset('cheapest')"
                         :class="activePreset === 'cheapest' ? 'ring-2 ring-[#00880D] bg-[#F2FBF3]' : 'bg-white hover:shadow-md'"
-                        class="rounded-2xl border border-[#EAEAEA] p-4 text-left transition flex flex-col justify-between gap-3">
+                        class="w-36 sm:w-40 lg:w-auto shrink-0 snap-start rounded-2xl border border-[#EAEAEA] p-4 text-left transition flex flex-col justify-between gap-3">
                     <span class="w-11 h-11 rounded-2xl bg-emerald-50 text-2xl flex items-center justify-center">🏷️</span>
                     <div>
                         <p class="font-extrabold text-sm text-[#1C1C1C]">Ongkir Hemat</p>
@@ -141,7 +169,7 @@
 
                 <button type="button" @click="applyPreset('open')"
                         :class="activePreset === 'open' ? 'ring-2 ring-[#00880D] bg-[#F2FBF3]' : 'bg-white hover:shadow-md'"
-                        class="rounded-2xl border border-[#EAEAEA] p-4 text-left transition flex flex-col justify-between gap-3">
+                        class="w-36 sm:w-40 lg:w-auto shrink-0 snap-start rounded-2xl border border-[#EAEAEA] p-4 text-left transition flex flex-col justify-between gap-3">
                     <span class="w-11 h-11 rounded-2xl bg-green-50 text-2xl flex items-center justify-center">⚡</span>
                     <div>
                         <p class="font-extrabold text-sm text-[#1C1C1C]">Buka Sekarang</p>
@@ -151,7 +179,7 @@
 
                 <button type="button" @click="selectCategory('Minuman & Kopi')"
                         :class="category === 'Minuman & Kopi' ? 'ring-2 ring-[#00880D] bg-[#F2FBF3]' : 'bg-white hover:shadow-md'"
-                        class="rounded-2xl border border-[#EAEAEA] p-4 text-left transition flex flex-col justify-between gap-3">
+                        class="w-36 sm:w-40 lg:w-auto shrink-0 snap-start rounded-2xl border border-[#EAEAEA] p-4 text-left transition flex flex-col justify-between gap-3">
                     <span class="w-11 h-11 rounded-2xl bg-orange-50 text-2xl flex items-center justify-center">🧋</span>
                     <div>
                         <p class="font-extrabold text-sm text-[#1C1C1C]">Ngopi & Segar</p>
@@ -161,7 +189,7 @@
 
                 <button type="button" @click="selectCategory('Makanan Sehat')"
                         :class="category === 'Makanan Sehat' ? 'ring-2 ring-[#00880D] bg-[#F2FBF3]' : 'bg-white hover:shadow-md'"
-                        class="rounded-2xl border border-[#EAEAEA] p-4 text-left transition flex flex-col justify-between gap-3">
+                        class="w-36 sm:w-40 lg:w-auto shrink-0 snap-start rounded-2xl border border-[#EAEAEA] p-4 text-left transition flex flex-col justify-between gap-3">
                     <span class="w-11 h-11 rounded-2xl bg-lime-50 text-2xl flex items-center justify-center">🥗</span>
                     <div>
                         <p class="font-extrabold text-sm text-[#1C1C1C]">Menu Sehat</p>
@@ -172,8 +200,20 @@
         </section>
 
         {{-- 4. GoFood Signature Circular Food Photo Category Strip ("Aneka kuliner menarik") --}}
-        <section class="space-y-4">
-            <h2 class="text-xl sm:text-2xl font-extrabold text-[#1C1C1C]">Aneka kuliner menarik</h2>
+        <section class="space-y-4" x-data="{ scrollCats(dir) { $refs.catTrack.scrollBy({ left: dir * 260, behavior: 'smooth' }); } }">
+            <div class="flex items-center justify-between gap-3">
+                <h2 class="text-xl sm:text-2xl font-extrabold text-[#1C1C1C]">Aneka kuliner menarik</h2>
+                <div class="hidden md:flex items-center gap-1.5 shrink-0">
+                    <button type="button" @click="scrollCats(-1)" aria-label="Gulir kategori ke kiri"
+                            class="w-8 h-8 rounded-full border border-[#E8E8E8] bg-white hover:border-[#00880D] text-[#1C1C1C] flex items-center justify-center transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                    </button>
+                    <button type="button" @click="scrollCats(1)" aria-label="Gulir kategori ke kanan"
+                            class="w-8 h-8 rounded-full border border-[#E8E8E8] bg-white hover:border-[#00880D] text-[#1C1C1C] flex items-center justify-center transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                    </button>
+                </div>
+            </div>
 
             @php
                 $categoryPhotos = [
@@ -187,7 +227,7 @@
                 ];
             @endphp
 
-            <div class="flex items-start gap-5 overflow-x-auto no-scrollbar pb-2">
+            <div x-ref="catTrack" class="flex items-start gap-5 overflow-x-auto no-scrollbar scroll-smooth pb-2">
                 @foreach(array_merge(['Semua'], $categories) as $cat)
                     <button type="button"
                             @click="selectCategory(@js($cat))"
@@ -211,17 +251,27 @@
 
         {{-- 4.5 Menu Terbaru dari Mitra (Langsung Tampil di Beranda Pelanggan) --}}
         @if(isset($latestMenus) && $latestMenus->isNotEmpty())
-            <section class="space-y-4">
-                <div class="flex items-end justify-between">
+            <section class="space-y-4" x-data="{ scrollLatest(dir) { $refs.latestTrack.scrollBy({ left: dir * 320, behavior: 'smooth' }); } }">
+                <div class="flex items-end justify-between gap-3">
                     <div>
                         <h2 class="text-xl sm:text-2xl font-extrabold text-[#1C1C1C]">Menu terbaru dari mitra</h2>
                         <p class="text-xs sm:text-sm text-[#727272] mt-0.5">Menu yang baru ditambahkan mitra restoran langsung tampil di sini</p>
                     </div>
+                    <div class="hidden md:flex items-center gap-1.5 shrink-0">
+                        <button type="button" @click="scrollLatest(-1)" aria-label="Gulir menu terbaru ke kiri"
+                                class="w-8 h-8 rounded-full border border-[#E8E8E8] bg-white hover:border-[#00880D] text-[#1C1C1C] flex items-center justify-center transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                        </button>
+                        <button type="button" @click="scrollLatest(1)" aria-label="Gulir menu terbaru ke kanan"
+                                class="w-8 h-8 rounded-full border border-[#E8E8E8] bg-white hover:border-[#00880D] text-[#1C1C1C] flex items-center justify-center transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                        </button>
+                    </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div x-ref="latestTrack" class="flex gap-4 overflow-x-auto no-scrollbar scroll-smooth snap-x snap-mandatory pb-1">
                     @foreach($latestMenus as $menu)
-                        <div class="bg-white rounded-2xl border border-[#EAEAEA] hover:border-[#D0D0D0] hover:shadow-md transition p-3.5 flex flex-col justify-between gap-3">
+                        <div class="w-72 sm:w-80 shrink-0 snap-start bg-white rounded-2xl border border-[#EAEAEA] hover:border-[#D0D0D0] hover:shadow-md transition p-3.5 flex flex-col justify-between gap-3">
                             <div class="flex gap-3">
                                 <a href="{{ route('restaurants.show', $menu->restaurant->slug) }}" class="shrink-0">
                                     <img src="{{ $menu->image ?: ($menu->restaurant->cover_image ?: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=400&q=80') }}"
@@ -262,7 +312,7 @@
         @endif
 
         {{-- Toast Feedback for Quick Add --}}
-        <div x-show="toast" x-cloak class="fixed bottom-5 right-5 z-50 bg-[#101820] text-white px-5 py-3 rounded-full shadow-xl text-sm font-bold" x-text="toast"></div>
+        <div x-show="toast" x-cloak class="fixed bottom-20 md:bottom-5 right-5 z-50 bg-[#101820] text-white px-5 py-3 rounded-full shadow-xl text-sm font-bold" x-text="toast"></div>
 
         {{-- 5. GoFood Restaurant Listing Grid --}}
         <section id="katalog-resto" class="space-y-5 scroll-mt-24">
@@ -452,13 +502,11 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-8 border-b border-white/10">
                 <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-full bg-[#EE2737] text-white flex items-center justify-center">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 3v7a3 3 0 006 0V3M11 10v11M17 3v18"/>
-                        </svg>
-                    </div>
+                    <img src="{{ asset('favicon.png') }}"
+                         alt="AntarRasa"
+                         class="w-11 h-11 rounded-full object-cover bg-white p-0.5 shrink-0 shadow-xs">
                     <div>
-                        <span class="font-extrabold text-xl tracking-tight">antar<span class="text-[#EE2737]">rasa</span></span>
+                        <span class="font-extrabold text-xl tracking-tight">antar<span class="text-[#FF6B1A]">rasa</span></span>
                         <p class="text-xs text-white/60">Cicipin macam-macam resto paling top di sekitarmu</p>
                     </div>
                 </div>

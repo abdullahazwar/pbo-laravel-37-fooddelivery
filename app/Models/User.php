@@ -16,6 +16,7 @@ use Illuminate\Notifications\Notifiable;
     'email',
     'password',
     'role',
+    'default_payment_method',
     'phone',
     'address',
     'latitude',

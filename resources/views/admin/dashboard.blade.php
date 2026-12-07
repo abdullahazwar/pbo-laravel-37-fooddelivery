@@ -23,7 +23,7 @@
     </div>
 
     {{-- 1. Live Operational & Escrow Financial KPI Cards --}}
-    <div class="grid grid-cols-2 lg:grid-cols-6 gap-4">
+    <div id="saldo" class="scroll-mt-24 grid grid-cols-2 lg:grid-cols-6 gap-4">
         <div class="bg-white rounded-xl border border-slate-200 p-4">
             <p class="text-xs text-slate-500">Total Order</p>
             <p class="text-2xl font-extrabold text-slate-900 mt-1" x-text="totalOrders">{{ $stats['total_orders'] }}</p>
@@ -50,7 +50,57 @@
         </div>
     </div>
 
-    {{-- 2. Dispute & Complaint Resolution Module (with Audit Log & Atomic Refund / Release) --}}
+    {{-- 2. Live Orders Monitoring & Forced Cancellation --}}
+    <section id="pesanan" class="scroll-mt-24 bg-white rounded-2xl border border-slate-200 p-5 space-y-3 overflow-x-auto">
+        <h2 class="font-extrabold text-slate-900">Pantauan Seluruh Order & Eksekusi Pembatalan Paksa</h2>
+        <table class="w-full text-left text-xs sm:text-sm">
+            <thead class="text-slate-500 border-b border-slate-200">
+                <tr>
+                    <th class="py-2 pr-3">Kode</th>
+                    <th class="py-2 pr-3">Pelanggan</th>
+                    <th class="py-2 pr-3">Resto & Kurir</th>
+                    <th class="py-2 pr-3">Total & Escrow</th>
+                    <th class="py-2 pr-3">Status</th>
+                    <th class="py-2">Pembatalan Paksa</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                @foreach($orders as $order)
+                    <tr>
+                        <td class="py-2.5 pr-3 font-bold">
+                            <a href="{{ route('orders.show', $order) }}" class="text-[#F97316] hover:underline">#{{ $order->order_code }}</a>
+                            <span class="block text-[11px] text-slate-400">{{ $order->statusLogs->count() }} log audit</span>
+                        </td>
+                        <td class="py-2.5 pr-3">{{ $order->customer->name }}</td>
+                        <td class="py-2.5 pr-3">
+                            <span class="font-semibold block">{{ $order->restaurant->name }}</span>
+                            <span class="text-xs text-slate-500">Kurir: {{ $order->courier?->name ?? '-' }}</span>
+                        </td>
+                        <td class="py-2.5 pr-3">
+                            <span class="font-bold block">Rp {{ number_format($order->total_price, 0, ',', '.') }}</span>
+                            <span class="text-[11px] uppercase font-semibold text-emerald-700">{{ $order->escrow_status }}</span>
+                        </td>
+                        <td class="py-2.5 pr-3">
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold {{ $order->statusBadgeClass() }}">{{ $order->statusLabel() }}</span>
+                        </td>
+                        <td class="py-2.5">
+                            @if(\App\Domain\Order\OrderStateMachine::canTransition($order->status, \App\Models\Order::STATUS_CANCELLED_BY_SYSTEM))
+                                <form method="POST" action="{{ route('admin.orders.cancel', $order) }}" class="flex items-center gap-1.5">
+                                    @csrf
+                                    <input type="text" name="reason" required placeholder="Alasan batal paksa" class="rounded-full border border-slate-300 px-2.5 py-1 text-xs w-36">
+                                    <button type="submit" class="px-3 py-1 rounded-full bg-red-600 hover:bg-red-700 text-white text-xs font-bold">Batal & Refund</button>
+                                </form>
+                            @else
+                                <span class="text-xs text-slate-400">—</span>
+                            @endif
+                        </td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </section>
+
+    {{-- 3. Dispute & Complaint Resolution Module (with Audit Log & Atomic Refund / Release) --}}
     <section class="bg-white rounded-2xl border-2 border-purple-200 p-6 space-y-4">
         <div class="flex items-center justify-between">
             <div>
@@ -289,56 +339,6 @@
             </div>
         </section>
     </div>
-
-    {{-- 5. Live Orders Monitoring & Forced Cancellation --}}
-    <section class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3 overflow-x-auto">
-        <h2 class="font-extrabold text-slate-900">Pantauan Seluruh Order & Eksekusi Pembatalan Paksa</h2>
-        <table class="w-full text-left text-xs sm:text-sm">
-            <thead class="text-slate-500 border-b border-slate-200">
-                <tr>
-                    <th class="py-2 pr-3">Kode</th>
-                    <th class="py-2 pr-3">Pelanggan</th>
-                    <th class="py-2 pr-3">Resto & Kurir</th>
-                    <th class="py-2 pr-3">Total & Escrow</th>
-                    <th class="py-2 pr-3">Status</th>
-                    <th class="py-2">Pembatalan Paksa</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-                @foreach($orders as $order)
-                    <tr>
-                        <td class="py-2.5 pr-3 font-bold">
-                            <a href="{{ route('orders.show', $order) }}" class="text-[#F97316] hover:underline">#{{ $order->order_code }}</a>
-                            <span class="block text-[11px] text-slate-400">{{ $order->statusLogs->count() }} log audit</span>
-                        </td>
-                        <td class="py-2.5 pr-3">{{ $order->customer->name }}</td>
-                        <td class="py-2.5 pr-3">
-                            <span class="font-semibold block">{{ $order->restaurant->name }}</span>
-                            <span class="text-xs text-slate-500">Kurir: {{ $order->courier?->name ?? '-' }}</span>
-                        </td>
-                        <td class="py-2.5 pr-3">
-                            <span class="font-bold block">Rp {{ number_format($order->total_price, 0, ',', '.') }}</span>
-                            <span class="text-[11px] uppercase font-semibold text-emerald-700">{{ $order->escrow_status }}</span>
-                        </td>
-                        <td class="py-2.5 pr-3">
-                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold {{ $order->statusBadgeClass() }}">{{ $order->statusLabel() }}</span>
-                        </td>
-                        <td class="py-2.5">
-                            @if(\App\Domain\Order\OrderStateMachine::canTransition($order->status, \App\Models\Order::STATUS_CANCELLED_BY_SYSTEM))
-                                <form method="POST" action="{{ route('admin.orders.cancel', $order) }}" class="flex items-center gap-1.5">
-                                    @csrf
-                                    <input type="text" name="reason" required placeholder="Alasan batal paksa" class="rounded-full border border-slate-300 px-2.5 py-1 text-xs w-36">
-                                    <button type="submit" class="px-3 py-1 rounded-full bg-red-600 hover:bg-red-700 text-white text-xs font-bold">Batal & Refund</button>
-                                </form>
-                            @else
-                                <span class="text-xs text-slate-400">—</span>
-                            @endif
-                        </td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
-    </section>
 
     {{-- 6. Double-Entry Ledger Audit Log --}}
     <section class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3 overflow-x-auto">

@@ -8,7 +8,8 @@
         <x-back-button :href="route('home')" label="Kembali ke Beranda" />
     </div>
     <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-xs space-y-6">
-        <div class="text-center">
+        <div class="text-center space-y-2">
+            <img src="{{ asset('images/antarrasa-logo.png') }}" alt="AntarRasa" class="h-16 w-auto mx-auto object-contain">
             <h1 class="text-2xl font-extrabold text-slate-900">Masuk ke AntarRasa</h1>
             <p class="text-sm text-slate-500 mt-1">Pelanggan, Mitra Restoran, Kurir, dan Admin</p>
         </div>

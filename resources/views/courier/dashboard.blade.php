@@ -60,7 +60,50 @@
         </button>
     </div>
 
-    {{-- 1. Priority Dispatch Offers with Countdown Timer --}}
+    {{-- 1. Courier Earnings Wallet, Withdrawals & Ledger --}}
+    <section id="saldo" class="scroll-mt-24 grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-3">
+            <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold uppercase">Total Saldo Pendapatan Kurir</span>
+            <p class="text-3xl font-extrabold text-[#00880D]" x-text="formatRp(walletBalance)">Rp {{ number_format($wallet->balance, 0, ',', '.') }}</p>
+            <p class="text-xs text-slate-500">{{ $completedOrders->count() }} pengantaran selesai (`Ongkir + Tip - Komisi Driver`).</p>
+
+            <form method="POST" action="{{ route('courier.withdraw') }}" class="space-y-2 pt-3 border-t border-slate-100">
+                @csrf
+                <p class="text-xs font-extrabold text-slate-700">Tarik Pendapatan (Withdraw)</p>
+                <input type="number" name="amount" min="10000" placeholder="Nominal penarikan (min 10000)" required class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs">
+                <div class="grid grid-cols-2 gap-2">
+                    <input type="text" name="bank_name" placeholder="Bank / E-Wallet" required class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs">
+                    <input type="text" name="account_number" placeholder="No. Rekening" required class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs">
+                </div>
+                <input type="text" name="account_holder" value="{{ $courier->name }}" required class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs">
+                <button type="submit" class="w-full py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold">
+                    Tarik Pendapatan
+                </button>
+            </form>
+        </div>
+
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 space-y-3">
+            <h2 class="font-extrabold text-slate-900 text-base">Mutasi Ledger Pendapatan & Riwayat Penarikan</h2>
+            <div class="divide-y divide-slate-100 max-h-64 overflow-y-auto text-xs">
+                @forelse($ledgers as $entry)
+                    <div class="py-2 flex items-center justify-between gap-2">
+                        <div>
+                            <p class="font-bold text-slate-800">{{ $entry->description }}</p>
+                            <p class="text-[11px] text-slate-400">{{ $entry->entry_type }} • {{ $entry->created_at?->format('d M Y H:i') }}</p>
+                        </div>
+                        <span class="font-extrabold {{ $entry->direction === 'CREDIT' ? 'text-emerald-600' : 'text-red-600' }}">
+                            {{ $entry->direction === 'CREDIT' ? '+' : '-' }}Rp {{ number_format($entry->amount, 0, ',', '.') }}
+                        </span>
+                    </div>
+                @empty
+                    <p class="text-slate-500 py-4">Belum ada mutasi pendapatan.</p>
+                @endforelse
+            </div>
+        </div>
+    </section>
+
+    <div id="pesanan" class="scroll-mt-24 space-y-8">
+    {{-- 2. Priority Dispatch Offers with Countdown Timer --}}
     @if($priorityOffers->isNotEmpty())
         <section class="space-y-3">
             <h2 class="text-lg font-extrabold text-emerald-800">⚡ Tawaran Dispatch Prioritas Untukmu ({{ $priorityOffers->count() }})</h2>
@@ -270,48 +313,7 @@
             @endforelse
         </div>
     </section>
-
-    {{-- 4. Courier Earnings Wallet, Withdrawals & Ledger --}}
-    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-3">
-            <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold uppercase">Dompet Pendapatan Kurir</span>
-            <p class="text-3xl font-extrabold text-[#00880D]" x-text="formatRp(walletBalance)">Rp {{ number_format($wallet->balance, 0, ',', '.') }}</p>
-            <p class="text-xs text-slate-500">{{ $completedOrders->count() }} pengantaran selesai (`Ongkir + Tip - Komisi Driver`).</p>
-
-            <form method="POST" action="{{ route('courier.withdraw') }}" class="space-y-2 pt-3 border-t border-slate-100">
-                @csrf
-                <p class="text-xs font-extrabold text-slate-700">Tarik Pendapatan (Withdraw)</p>
-                <input type="number" name="amount" min="10000" placeholder="Nominal penarikan (min 10000)" required class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs">
-                <div class="grid grid-cols-2 gap-2">
-                    <input type="text" name="bank_name" placeholder="Bank / E-Wallet" required class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs">
-                    <input type="text" name="account_number" placeholder="No. Rekening" required class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs">
-                </div>
-                <input type="text" name="account_holder" value="{{ $courier->name }}" required class="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs">
-                <button type="submit" class="w-full py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold">
-                    Tarik Pendapatan
-                </button>
-            </form>
-        </div>
-
-        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 space-y-3">
-            <h2 class="font-extrabold text-slate-900 text-base">Mutasi Ledger Pendapatan & Riwayat Penarikan</h2>
-            <div class="divide-y divide-slate-100 max-h-64 overflow-y-auto text-xs">
-                @forelse($ledgers as $entry)
-                    <div class="py-2 flex items-center justify-between gap-2">
-                        <div>
-                            <p class="font-bold text-slate-800">{{ $entry->description }}</p>
-                            <p class="text-[11px] text-slate-400">{{ $entry->entry_type }} • {{ $entry->created_at?->format('d M Y H:i') }}</p>
-                        </div>
-                        <span class="font-extrabold {{ $entry->direction === 'CREDIT' ? 'text-emerald-600' : 'text-red-600' }}">
-                            {{ $entry->direction === 'CREDIT' ? '+' : '-' }}Rp {{ number_format($entry->amount, 0, ',', '.') }}
-                        </span>
-                    </div>
-                @empty
-                    <p class="text-slate-500 py-4">Belum ada mutasi pendapatan.</p>
-                @endforelse
-            </div>
-        </div>
-    </section>
+    </div>
 </div>
 @endsection
 
