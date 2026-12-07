@@ -3,7 +3,10 @@
 @section('title', 'Masuk — AntarRasa')
 
 @section('content')
-<div class="max-w-md mx-auto px-4 py-12" x-data="{ email: @js(old('email', '')), password: '' }">
+<div class="max-w-md mx-auto px-4 py-12 space-y-4" x-data="{ email: @js(old('email', '')), password: '' }">
+    <div>
+        <x-back-button :href="route('home')" label="Kembali ke Beranda" />
+    </div>
     <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-xs space-y-6">
         <div class="text-center">
             <h1 class="text-2xl font-extrabold text-slate-900">Masuk ke AntarRasa</h1>

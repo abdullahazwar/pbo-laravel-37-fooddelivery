@@ -58,7 +58,7 @@
                         <svg class="w-5 h-5 text-[#727272] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                         <input type="text"
                                x-model="search"
-                               @input.debounce.300ms="fetchRestaurants()"
+                               @input.debounce.300ms="onSearchInput()"
                                @keydown.enter.prevent="scrollToCatalog()"
                                placeholder="Lagi mau makan apa?"
                                class="w-full text-sm font-medium text-[#1C1C1C] placeholder-[#8C8C8C] bg-transparent focus:outline-none">
@@ -269,7 +269,12 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                     <h2 class="text-xl sm:text-2xl font-extrabold text-[#1C1C1C]">Rekomendasi resto buat kamu</h2>
-                    <p class="text-xs sm:text-sm text-[#727272] mt-0.5" x-show="!loading" x-text="`Menampilkan ${restaurants.length} restoran terbaik di sekitarmu`"></p>
+                    <p class="text-xs sm:text-sm text-[#727272] mt-0.5" x-show="!loading"
+                       x-text="search.trim() !== ''
+                            ? `Ditemukan ${menus.length} menu dan ${restaurants.length} restoran untuk &quot;${search.trim()}&quot;`
+                            : (category !== 'Semua'
+                                ? `Menampilkan ${restaurants.length} restoran untuk kategori &quot;${category}&quot;`
+                                : `Menampilkan ${restaurants.length} restoran terbaik di sekitarmu`)"></p>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
@@ -311,6 +316,48 @@
                         class="mt-5 px-6 py-2.5 rounded-full bg-[#00880D] hover:bg-[#006C0A] text-white text-sm font-extrabold transition">
                     Reset Filter
                 </button>
+            </div>
+
+            {{-- Matching Menus on Live Search --}}
+            <div x-show="!loading && search.trim() !== '' && menus.length > 0" x-cloak class="space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-base sm:text-lg font-extrabold text-[#1C1C1C]"
+                        x-text="`Menu cocok dengan &quot;${search.trim()}&quot; (${menus.length})`"></h3>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <template x-for="menu in menus" :key="menu.id">
+                        <div class="bg-white rounded-2xl border border-[#EAEAEA] hover:border-[#D0D0D0] hover:shadow-md transition p-3.5 flex flex-col justify-between gap-3">
+                            <div class="flex gap-3">
+                                <a :href="menu.restaurant_url" class="shrink-0">
+                                    <img :src="menu.image" :alt="menu.name" class="w-20 h-20 rounded-xl object-cover bg-[#F7F7F7]">
+                                </a>
+                                <div class="min-w-0 flex-1">
+                                    <a :href="menu.restaurant_url"
+                                       class="font-extrabold text-sm text-[#1C1C1C] hover:text-[#00880D] line-clamp-1"
+                                       x-text="menu.name"></a>
+                                    <a :href="menu.restaurant_url"
+                                       class="block text-[11px] font-semibold text-[#727272] hover:text-[#00880D] truncate mt-0.5"
+                                       x-text="`${menu.restaurant_name} • ${menu.category}`"></a>
+                                    <p x-show="menu.description" class="text-[11px] text-[#727272] line-clamp-2 mt-1" x-text="menu.description"></p>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-between pt-2.5 border-t border-[#F2F2F2]">
+                                <span class="font-extrabold text-sm text-[#1C1C1C]" x-text="`Rp ${Number(menu.price).toLocaleString('id-ID')}`"></span>
+                                <template x-if="menu.restaurant_is_open">
+                                    <button type="button"
+                                            @click="quickAddToCart(menu.id)"
+                                            class="px-4 py-1.5 rounded-full border-2 border-[#00880D] text-[#00880D] hover:bg-[#00880D] hover:text-white text-xs font-extrabold transition">
+                                        Tambah
+                                    </button>
+                                </template>
+                                <template x-if="!menu.restaurant_is_open">
+                                    <span class="text-[11px] font-bold text-[#EE2737]">Resto Tutup</span>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+                </div>
             </div>
 
             {{-- GoFood Restaurant Cards --}}
@@ -438,6 +485,7 @@
     function homepageCatalog(config) {
         return {
             restaurants: [],
+            menus: [],
             loading: true,
             search: '',
             category: 'Semua',
@@ -497,6 +545,7 @@
                 if (res.ok) {
                     const data = await res.json();
                     this.restaurants = data.restaurants;
+                    this.menus = data.menus || [];
                 }
                 this.loading = false;
             },
@@ -511,16 +560,26 @@
                     this.sort = preset;
                 }
                 this.fetchRestaurants();
-                this.scrollToCatalog();
+                this.scrollToCatalog(false);
             },
             selectCategory(cat) {
                 this.category = cat;
                 this.activePreset = '';
                 this.fetchRestaurants();
+                this.scrollToCatalog(false);
             },
-            scrollToCatalog() {
+            onSearchInput() {
+                if (this.search.trim() !== '') {
+                    this.category = 'Semua';
+                    this.activePreset = '';
+                }
                 this.fetchRestaurants();
-                document.getElementById('katalog-resto')?.scrollIntoView({ behavior: 'smooth' });
+            },
+            scrollToCatalog(shouldFetch = true) {
+                if (shouldFetch) {
+                    this.fetchRestaurants();
+                }
+                document.getElementById('katalog-resto')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
             },
             resetFilters() {
                 this.search = '';

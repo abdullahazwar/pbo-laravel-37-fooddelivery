@@ -8,8 +8,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 </head>
 @php
     $sessionLocation = session('delivery_location', [
@@ -202,57 +204,162 @@
     {{-- Location Picker Modal --}}
     <div x-show="locationModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4">
         <div class="absolute inset-0 bg-black/45 backdrop-blur-xs" @click="locationModalOpen = false"></div>
-        <div class="relative bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+        <div class="relative bg-white rounded-3xl max-w-xl w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
             <div class="flex items-center justify-between">
-                <h3 class="text-lg font-extrabold text-[#1C1C1C]">Pilih Lokasi Pengantaran</h3>
-                <button type="button" @click="locationModalOpen = false" class="text-[#727272] hover:text-[#1C1C1C] font-bold">✕</button>
-            </div>
-
-            <button type="button" @click="useGps()"
-                    class="w-full py-2.5 px-4 rounded-full border border-[#00880D] bg-[#E8F5E9] hover:bg-[#D7F0DA] text-[#00880D] font-bold text-sm flex items-center justify-center gap-2 transition">
-                <span>📍</span>
-                <span x-text="gpsLoading ? 'Mendeteksi lokasi GPS...' : 'Gunakan Lokasi Saat Ini (GPS)'"></span>
-            </button>
-
-            <div class="space-y-3">
                 <div>
-                    <label class="block text-xs font-bold text-[#4A4A4A] mb-1">Alamat Lengkap</label>
-                    <input type="text" x-model="draftLocation.address"
-                           class="w-full rounded-xl border border-[#DCDCDC] px-3.5 py-2.5 text-sm focus:border-[#00880D] focus:outline-none"
-                           placeholder="Contoh: Jl. Ahmad Yani No. 12">
+                    <h3 class="text-lg font-extrabold text-[#1C1C1C]">Pilih Lokasi Pengantaran</h3>
+                    <p class="text-xs text-[#727272]">Gunakan GPS saat ini, ketik alamat untuk deteksi otomatis, atau geser pin di peta</p>
                 </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-bold text-[#4A4A4A] mb-1">Latitude</label>
-                        <input type="number" step="0.000001" x-model="draftLocation.lat"
-                               class="w-full rounded-xl border border-[#DCDCDC] px-3 py-2 text-xs">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-[#4A4A4A] mb-1">Longitude</label>
-                        <input type="number" step="0.000001" x-model="draftLocation.lng"
-                               class="w-full rounded-xl border border-[#DCDCDC] px-3 py-2 text-xs">
-                    </div>
+                <button type="button" @click="locationModalOpen = false" class="w-8 h-8 rounded-full hover:bg-[#F7F7F7] text-[#727272] hover:text-[#1C1C1C] font-bold">✕</button>
+            </div>
+
+            {{-- Mode Selector: GPS Saat Ini vs Cari Manual --}}
+            <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-[#F4F4F5]">
+                <button type="button"
+                        @click="selectLocationMode('gps')"
+                        :class="locationMode === 'gps' ? 'bg-white text-[#00880D] shadow-xs' : 'text-[#4A4A4A] hover:text-[#1C1C1C]'"
+                        class="py-2 px-3 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 transition">
+                    <span>📍</span>
+                    <span>Lokasi Saat Ini</span>
+                </button>
+                <button type="button"
+                        @click="selectLocationMode('manual')"
+                        :class="locationMode === 'manual' ? 'bg-white text-[#00880D] shadow-xs' : 'text-[#4A4A4A] hover:text-[#1C1C1C]'"
+                        class="py-2 px-3 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 transition">
+                    <span>🗺️</span>
+                    <span>Cari Manual / Peta</span>
+                </button>
+            </div>
+
+            {{-- GPS Trigger Banner --}}
+            <div x-show="locationMode === 'gps'" class="space-y-2">
+                <button type="button" @click="useGps()"
+                        class="w-full py-2.5 px-4 rounded-full border border-[#00880D] bg-[#E8F5E9] hover:bg-[#D7F0DA] text-[#00880D] font-bold text-sm flex items-center justify-center gap-2 transition">
+                    <span>📡</span>
+                    <span x-text="gpsLoading ? 'Mendeteksi lokasi GPS...' : 'Deteksi Lokasi GPS Sekarang'"></span>
+                </button>
+                <p x-show="geoNotice" x-text="geoNotice" class="text-[11px] font-semibold text-[#006C0A] text-center"></p>
+            </div>
+
+            {{-- Address Input with Auto-Detect Geocoding --}}
+            <div class="space-y-2 relative">
+                <div class="flex items-center justify-between">
+                    <label class="block text-xs font-bold text-[#4A4A4A]">Alamat Lengkap (otomatis mendeteksi titik peta saat diketik)</label>
+                    <span x-show="geoLoading" x-cloak class="text-[11px] font-bold text-[#00880D]">Mencari titik...</span>
+                </div>
+                <div class="flex gap-2">
+                    <input type="text"
+                           x-model="draftLocation.address"
+                           @input.debounce.650ms="autoDetectAddress(true)"
+                           @keydown.enter.prevent="autoDetectAddress(false)"
+                           class="flex-1 rounded-xl border border-[#DCDCDC] px-3.5 py-2.5 text-sm focus:border-[#00880D] focus:outline-none"
+                           placeholder="Ketik jalan, kelurahan, atau kota (mis: Jl. Ahmad Yani, Pringsewu)">
+                    <button type="button" @click="autoDetectAddress(false)"
+                            class="px-4 py-2 rounded-xl bg-[#F7F7F7] hover:bg-[#EFEFEF] border border-[#DCDCDC] text-xs font-bold text-[#1C1C1C] shrink-0 transition">
+                        Cari
+                    </button>
+                </div>
+
+                {{-- Autocomplete Suggestions --}}
+                <div x-show="geoSuggestions.length > 0" x-cloak
+                     class="rounded-2xl border border-[#EAEAEA] bg-white shadow-lg divide-y divide-[#F2F2F2] max-h-40 overflow-y-auto">
+                    <template x-for="item in geoSuggestions" :key="item.place_id">
+                        <button type="button"
+                                @click="applyGeoSuggestion(item)"
+                                class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F2FBF3] transition flex items-start gap-2">
+                            <span class="text-[#EE2737] shrink-0">📍</span>
+                            <span class="text-[#1C1C1C] font-medium line-clamp-2" x-text="item.display_name"></span>
+                        </button>
+                    </template>
+                </div>
+                <p x-show="geoError" x-cloak x-text="geoError" class="text-[11px] font-semibold text-[#EE2737]"></p>
+            </div>
+
+            {{-- Interactive Leaflet Map --}}
+            <div class="space-y-1.5">
+                <div id="location-picker-map" class="w-full h-56 sm:h-64 rounded-2xl border border-[#EAEAEA] bg-[#F7F7F7] z-0"></div>
+                <p class="text-[11px] text-[#727272]">Klik peta atau geser pin merah untuk menyesuaikan titik pengantaran secara tepat.</p>
+            </div>
+
+            {{-- Coordinates Readout --}}
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[11px] font-bold text-[#727272] mb-1">Latitude</label>
+                    <input type="number" step="0.000001" x-model.number="draftLocation.lat"
+                           @change="syncMapToDraft()"
+                           class="w-full rounded-xl border border-[#DCDCDC] bg-[#FAFAFA] px-3 py-1.5 text-xs font-mono">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-[#727272] mb-1">Longitude</label>
+                    <input type="number" step="0.000001" x-model.number="draftLocation.lng"
+                           @change="syncMapToDraft()"
+                           class="w-full rounded-xl border border-[#DCDCDC] bg-[#FAFAFA] px-3 py-1.5 text-xs font-mono">
                 </div>
             </div>
 
-            <div class="flex justify-end gap-2 pt-2">
+            <div class="flex justify-end gap-2 pt-2 border-t border-[#F2F2F2]">
                 <button type="button" @click="locationModalOpen = false" class="px-4 py-2 rounded-full text-sm font-bold text-[#727272] hover:bg-[#F7F7F7]">Batal</button>
-                <button type="button" @click="saveLocation()" class="px-6 py-2 rounded-full text-sm font-extrabold bg-[#00880D] hover:bg-[#006C0A] text-white">Simpan Lokasi</button>
+                <button type="button" @click="saveLocation()" class="px-6 py-2 rounded-full text-sm font-extrabold bg-[#00880D] hover:bg-[#006C0A] text-white shadow-xs">Simpan Lokasi</button>
             </div>
         </div>
     </div>
 
     <script>
+        window.AntarRasaGeo = {
+            async searchAddress(query) {
+                const q = String(query || '').trim();
+                if (q.length < 3) return [];
+                try {
+                    const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&countrycodes=id&q=${encodeURIComponent(q)}`;
+                    const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+                    if (!res.ok) return [];
+                    return await res.json();
+                } catch {
+                    return [];
+                }
+            },
+            async reverseGeocode(lat, lng) {
+                try {
+                    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`;
+                    const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+                    if (!res.ok) return null;
+                    const data = await res.json();
+                    return data?.display_name || null;
+                } catch {
+                    return null;
+                }
+            }
+        };
+
         function appShell(config) {
             return {
                 location: config.location,
                 draftLocation: { ...config.location },
                 locationModalOpen: false,
+                locationMode: 'manual',
                 gpsLoading: false,
+                geoLoading: false,
+                geoSuggestions: [],
+                geoError: '',
+                geoNotice: '',
+                map: null,
+                marker: null,
                 cartOpen: false,
                 checkoutUrl: config.checkoutUrl,
                 cart: { restaurant: null, items: [], count: 0, subtotal: 0, delivery_fee: 0, service_fee: 0, total: 0 },
                 async init() {
+                    await this.refreshCart();
+                    this.$watch('locationModalOpen', (open) => {
+                        if (open) {
+                            this.draftLocation = { ...this.location };
+                            this.geoSuggestions = [];
+                            this.geoError = '';
+                            this.geoNotice = '';
+                            this.$nextTick(() => this.initOrRefreshMap());
+                        }
+                    });
+                },
+                async refreshCart() {
                     const res = await fetch(config.cartUrl, { headers: { 'Accept': 'application/json' } });
                     if (res.ok) this.cart = await res.json();
                 },
@@ -271,22 +378,119 @@
                     });
                     if (res.ok) this.cart = await res.json();
                 },
+                selectLocationMode(mode) {
+                    this.locationMode = mode;
+                    this.geoError = '';
+                    if (mode === 'gps') {
+                        this.useGps();
+                    }
+                },
+                initOrRefreshMap() {
+                    if (typeof L === 'undefined') return;
+                    const el = document.getElementById('location-picker-map');
+                    if (!el) return;
+
+                    const lat = Number(this.draftLocation.lat) || -5.39714;
+                    const lng = Number(this.draftLocation.lng) || 105.26679;
+
+                    if (!this.map) {
+                        this.map = L.map(el).setView([lat, lng], 15);
+                        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                            attribution: '&copy; OpenStreetMap',
+                            maxZoom: 19,
+                        }).addTo(this.map);
+
+                        this.marker = L.marker([lat, lng], { draggable: true }).addTo(this.map);
+
+                        this.marker.on('dragend', async () => {
+                            const pos = this.marker.getLatLng();
+                            await this.setPointFromMap(pos.lat, pos.lng);
+                        });
+
+                        this.map.on('click', async (e) => {
+                            await this.setPointFromMap(e.latlng.lat, e.latlng.lng);
+                        });
+                    } else {
+                        this.syncMapToDraft();
+                    }
+
+                    setTimeout(() => this.map?.invalidateSize(), 150);
+                },
+                syncMapToDraft() {
+                    if (!this.map || !this.marker) return;
+                    const lat = Number(this.draftLocation.lat);
+                    const lng = Number(this.draftLocation.lng);
+                    if (Number.isFinite(lat) && Number.isFinite(lng)) {
+                        this.marker.setLatLng([lat, lng]);
+                        this.map.setView([lat, lng], Math.max(this.map.getZoom(), 15), { animate: true });
+                    }
+                },
+                async setPointFromMap(lat, lng) {
+                    this.draftLocation.lat = Number(lat.toFixed(6));
+                    this.draftLocation.lng = Number(lng.toFixed(6));
+                    this.syncMapToDraft();
+                    this.geoSuggestions = [];
+                    const resolved = await window.AntarRasaGeo.reverseGeocode(this.draftLocation.lat, this.draftLocation.lng);
+                    if (resolved) {
+                        this.draftLocation.address = resolved;
+                    }
+                },
+                async autoDetectAddress(isTyping = true) {
+                    const q = String(this.draftLocation.address || '').trim();
+                    this.geoError = '';
+                    if (q.length < 4) {
+                        this.geoSuggestions = [];
+                        return;
+                    }
+
+                    this.geoLoading = true;
+                    const results = await window.AntarRasaGeo.searchAddress(q);
+                    this.geoLoading = false;
+
+                    if (!results.length) {
+                        this.geoSuggestions = [];
+                        if (!isTyping) {
+                            this.geoError = 'Alamat tidak ditemukan di peta. Coba sertakan nama kota atau geser pin secara manual.';
+                        }
+                        return;
+                    }
+
+                    this.geoSuggestions = results;
+                    const best = results[0];
+                    this.draftLocation.lat = Number(parseFloat(best.lat).toFixed(6));
+                    this.draftLocation.lng = Number(parseFloat(best.lon).toFixed(6));
+                    this.syncMapToDraft();
+                },
+                applyGeoSuggestion(item) {
+                    this.draftLocation.address = item.display_name;
+                    this.draftLocation.lat = Number(parseFloat(item.lat).toFixed(6));
+                    this.draftLocation.lng = Number(parseFloat(item.lon).toFixed(6));
+                    this.geoSuggestions = [];
+                    this.geoError = '';
+                    this.syncMapToDraft();
+                },
                 useGps() {
                     if (!navigator.geolocation) {
-                        alert('Browser tidak mendukung GPS.');
+                        this.geoError = 'Browser tidak mendukung deteksi GPS.';
                         return;
                     }
                     this.gpsLoading = true;
+                    this.geoError = '';
+                    this.geoNotice = '';
                     navigator.geolocation.getCurrentPosition(
-                        (pos) => {
+                        async (pos) => {
                             this.draftLocation.lat = Number(pos.coords.latitude.toFixed(6));
                             this.draftLocation.lng = Number(pos.coords.longitude.toFixed(6));
-                            this.draftLocation.address = `Lokasi GPS (${this.draftLocation.lat}, ${this.draftLocation.lng})`;
+                            this.syncMapToDraft();
+                            const resolved = await window.AntarRasaGeo.reverseGeocode(this.draftLocation.lat, this.draftLocation.lng);
+                            this.draftLocation.address = resolved || `Lokasi GPS (${this.draftLocation.lat}, ${this.draftLocation.lng})`;
                             this.gpsLoading = false;
+                            this.geoNotice = '✓ Lokasi saat ini berhasil dideteksi dan dipasangkan ke peta.';
                         },
                         () => {
                             this.gpsLoading = false;
-                            alert('Izin lokasi ditolak. Silakan isi alamat secara manual.');
+                            this.locationMode = 'manual';
+                            this.geoError = 'Izin lokasi ditolak atau tidak tersedia. Silakan ketik alamat atau pilih titik di peta.';
                         }
                     );
                 },
@@ -304,6 +508,7 @@
                         const data = await res.json();
                         this.location = data.location;
                         this.locationModalOpen = false;
+                        await this.refreshCart();
                         window.dispatchEvent(new CustomEvent('location-updated', { detail: data.location }));
                     }
                 }

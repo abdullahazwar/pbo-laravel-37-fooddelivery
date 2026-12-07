@@ -9,14 +9,10 @@
          csrf: @js(csrf_token())
      })">
 
-    {{-- GoFood Breadcrumb --}}
-    <nav class="flex items-center gap-2 text-xs font-semibold text-[#727272]">
-        <a href="{{ route('home') }}" class="hover:text-[#00880D]">Beranda</a>
-        <span>/</span>
-        <span>{{ $restaurant->category }}</span>
-        <span>/</span>
-        <span class="text-[#1C1C1C] font-bold truncate">{{ $restaurant->name }}</span>
-    </nav>
+    {{-- Prominent Back Navigation --}}
+    <div>
+        <x-back-button :href="route('home')" label="Kembali ke Beranda" />
+    </div>
 
     {{-- GoFood Restaurant Info Header --}}
     <div class="bg-white rounded-3xl border border-[#EAEAEA] p-5 sm:p-6 shadow-xs flex flex-col md:flex-row gap-6">

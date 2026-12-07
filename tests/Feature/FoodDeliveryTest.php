@@ -518,4 +518,33 @@ class FoodDeliveryTest extends TestCase
         $this->assertFalse($newMerchant->is_verified);
         $this->assertFalse($newMerchant->restaurant->is_verified);
     }
+
+    public function test_search_matches_restaurant_and_menu_across_name_category_and_description(): void
+    {
+        // Search "ayam" should match restaurants with "ayam" in name/category/description/menu name/menu description
+        $response = $this->getJson('/api/restaurants?q=ayam')
+            ->assertOk();
+
+        $restaurantNames = collect($response->json('restaurants'))->pluck('name')->all();
+        $this->assertContains('Warung Geprek Mantap', $restaurantNames);
+        $this->assertContains('Martabak & Dimsum 99', $restaurantNames);
+        $this->assertContains('Bakso Solo Pak Kumis', $restaurantNames);
+        $this->assertContains('RM Padang Minang Raya', $restaurantNames);
+        // GreenBowl only mentions "ayam" inside Grilled Chicken Caesar Bowl description ("Dada ayam panggang...")
+        $this->assertContains('GreenBowl Healthy Kitchen', $restaurantNames);
+
+        $greenBowl = collect($response->json('restaurants'))->firstWhere('name', 'GreenBowl Healthy Kitchen');
+        $this->assertNotEmpty($greenBowl['matched_menus']);
+        $this->assertSame('Grilled Chicken Caesar Bowl', $greenBowl['matched_menus'][0]['name']);
+
+        $menuNames = collect($response->json('menus'))->pluck('name')->all();
+        $this->assertContains('Paket Ayam Geprek Original', $menuNames);
+        $this->assertContains('Grilled Chicken Caesar Bowl', $menuNames);
+        $this->assertContains('Dimsum Ayam Udang (Isi 6)', $menuNames);
+
+        // Search "kaldu" matches restaurant description ("kuah kaldu gurih" on Bakso Solo Pak Kumis)
+        $this->getJson('/api/restaurants?q=kaldu')
+            ->assertOk()
+            ->assertJsonPath('restaurants.0.name', 'Bakso Solo Pak Kumis');
+    }
 }

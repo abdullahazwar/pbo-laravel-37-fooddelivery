@@ -14,12 +14,25 @@
      })"
      x-init="init()">
 
+    @php
+        $backRoute = match (true) {
+            auth()->user()->isMerchant() => route('merchant.dashboard'),
+            auth()->user()->isCourier() => route('courier.dashboard'),
+            auth()->user()->isAdmin() => route('admin.dashboard'),
+            default => route('orders.index'),
+        };
+        $backLabel = match (true) {
+            auth()->user()->isMerchant() => 'Kembali ke Dasbor Restoran',
+            auth()->user()->isCourier() => 'Kembali ke Dasbor Kurir',
+            auth()->user()->isAdmin() => 'Kembali ke Dasbor Admin',
+            default => 'Kembali ke Riwayat Pesanan',
+        };
+    @endphp
+
     <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-            @if(auth()->user()->isCustomer())
-                <a href="{{ route('orders.index') }}" class="text-xs font-semibold text-slate-500 hover:text-[#F97316]">← Riwayat Pesanan</a>
-            @endif
-            <h1 class="text-2xl font-extrabold text-slate-900 mt-1">Pesanan #{{ $order->order_code }}</h1>
+        <div class="flex flex-wrap items-center gap-3">
+            <x-back-button :href="$backRoute" :label="$backLabel" />
+            <h1 class="text-2xl font-extrabold text-slate-900">Pesanan #{{ $order->order_code }}</h1>
         </div>
         <span class="px-4 py-1.5 rounded-full text-xs font-bold"
               :class="status === 'completed' ? 'bg-emerald-100 text-emerald-700' : (status === 'cancelled' ? 'bg-red-100 text-red-700' : 'bg-orange-100 text-[#F97316]')"

@@ -3,7 +3,10 @@
 @section('title', 'Pembayaran #' . $order->order_code . ' — AntarRasa')
 
 @section('content')
-<div class="max-w-lg mx-auto px-4 py-10">
+<div class="max-w-lg mx-auto px-4 py-10 space-y-4">
+    <div>
+        <x-back-button :href="route('orders.show', $order)" label="Kembali ke Detail Pesanan" />
+    </div>
     <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-xs space-y-5 text-center">
         <span class="inline-flex px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">
             Menunggu Pembayaran

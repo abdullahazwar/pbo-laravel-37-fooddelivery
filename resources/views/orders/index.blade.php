@@ -4,7 +4,10 @@
 
 @section('content')
 <div class="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-8">
-    <h1 class="text-2xl font-extrabold text-slate-900">Pesanan Saya</h1>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <h1 class="text-2xl font-extrabold text-slate-900">Pesanan Saya</h1>
+        <x-back-button :href="route('home')" label="Kembali ke Beranda" />
+    </div>
 
     <section class="space-y-3">
         <h2 class="text-sm font-bold uppercase tracking-wide text-slate-500">Pesanan Aktif ({{ $activeOrders->count() }})</h2>

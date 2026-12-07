@@ -65,26 +65,58 @@ class HomeController extends Controller
             $query->where(function ($q) use ($search): void {
                 $q->where('name', 'like', "%{$search}%")
                     ->orWhere('category', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%")
                     ->orWhereHas('menus', function ($mq) use ($search): void {
-                        $mq->where('name', 'like', "%{$search}%")
-                            ->orWhere('description', 'like', "%{$search}%")
-                            ->orWhere('category', 'like', "%{$search}%");
+                        $mq->where('is_available', true)
+                            ->where(function ($inner) use ($search): void {
+                                $inner->where('name', 'like', "%{$search}%")
+                                    ->orWhere('category', 'like', "%{$search}%")
+                                    ->orWhere('description', 'like', "%{$search}%");
+                            });
                     });
             });
         }
 
-        $restaurants = $query->get()->map(function (Restaurant $r) use ($lat, $lng, $search): array {
+        $matchedMenuItems = collect();
+
+        $restaurants = $query->get()->map(function (Restaurant $r) use ($lat, $lng, $search, $matchedMenuItems): array {
             $distanceKm = $r->distanceKmFrom($lat, $lng);
             $deliveryFee = $r->estimateDeliveryFee($distanceKm);
 
             $matchedMenus = [];
             if ($search !== '') {
-                $matchedMenus = $r->menus
-                    ->filter(fn ($m) => stripos($m->name, $search) !== false)
-                    ->take(3)
-                    ->map(fn ($m) => ['name' => $m->name, 'price' => $m->price])
+                $matchedCollection = $r->menus->filter(function (Menu $m) use ($search): bool {
+                    return mb_stripos((string) $m->name, $search) !== false
+                        || mb_stripos((string) $m->category, $search) !== false
+                        || mb_stripos((string) $m->description, $search) !== false;
+                });
+
+                $matchedMenus = $matchedCollection
+                    ->map(fn (Menu $m): array => [
+                        'id' => $m->id,
+                        'name' => $m->name,
+                        'price' => $m->price,
+                        'category' => $m->category,
+                    ])
                     ->values()
                     ->all();
+
+                foreach ($matchedCollection as $menu) {
+                    $matchedMenuItems->push([
+                        'id' => $menu->id,
+                        'name' => $menu->name,
+                        'price' => $menu->price,
+                        'category' => $menu->category,
+                        'description' => $menu->description,
+                        'image' => $menu->image ?: ($r->cover_image ?: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=400&q=80'),
+                        'restaurant_id' => $r->id,
+                        'restaurant_name' => $r->name,
+                        'restaurant_slug' => $r->slug,
+                        'restaurant_url' => route('restaurants.show', $r->slug),
+                        'restaurant_is_open' => $r->is_open,
+                        'distance_km' => $distanceKm,
+                    ]);
+                }
             }
 
             return [
@@ -112,9 +144,13 @@ class HomeController extends Controller
             default => $restaurants->sortBy('distance_km')->values(),
         };
 
+        $sortedMenus = $matchedMenuItems->sortBy('distance_km')->values();
+
         return response()->json([
             'restaurants' => $sorted,
+            'menus' => $sortedMenus,
             'count' => $sorted->count(),
+            'menu_count' => $sortedMenus->count(),
         ]);
     }
 

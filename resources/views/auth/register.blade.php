@@ -3,7 +3,10 @@
 @section('title', 'Daftar Akun — AntarRasa')
 
 @section('content')
-<div class="max-w-lg mx-auto px-4 py-10" x-data="{ role: @js(old('role', $defaultRole)) }">
+<div class="max-w-lg mx-auto px-4 py-10 space-y-4" x-data="{ role: @js(old('role', $defaultRole)) }">
+    <div>
+        <x-back-button :href="route('home')" label="Kembali ke Beranda" />
+    </div>
     <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-xs space-y-5">
         <div class="text-center">
             <h1 class="text-2xl font-extrabold text-slate-900">Daftar di AntarRasa</h1>
