@@ -132,7 +132,7 @@
                 </div>
 
                 <div class="space-y-2 pt-2 border-t border-slate-100">
-                    <label class="block text-xs font-semibold text-slate-700">Tip untuk Kurir (100% diterima kurir tanpa potongan komisi)</label>
+                    <label class="block text-xs font-semibold text-slate-700">Tip untuk Kurir</label>
                     <input type="hidden" name="tip_amount" :value="tip">
                     <div class="flex flex-wrap gap-2">
                         @foreach([0, 2000, 5000, 10000, 15000] as $presetTip)

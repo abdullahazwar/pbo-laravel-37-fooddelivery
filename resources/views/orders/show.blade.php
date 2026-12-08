@@ -80,7 +80,7 @@
                         <p class="font-extrabold" x-text="statusLabel"></p>
                         <p x-text="rejectReason || 'Pesanan dibatalkan.'"></p>
                         <p class="text-xs font-bold text-emerald-700" x-show="escrowStatus === 'refunded' || paymentStatus === 'refunded'">
-                            ✓ Dana Escrow telah dikembalikan secara atomik ke Saldo AntarPay Pelanggan.
+                            ✓ Dana Escrow telah dikembalikan ke Saldo AntarPay.
                         </p>
                     </div>
                 </template>
@@ -88,7 +88,7 @@
                 <template x-if="status === 'DISPUTED'">
                     <div class="p-4 rounded-xl bg-purple-50 border border-purple-200 text-sm text-purple-900">
                         <p class="font-extrabold">⚖️ Pesanan Sedang Ditinjau Admin (Dispute)</p>
-                        <p class="text-xs mt-1">Pencairan dana ditahan sementara hingga Admin memberikan keputusan Refund atau Release Settlement.</p>
+                        <p class="text-xs mt-1">Saldo ditahan sementara</p>
                     </div>
                 </template>
 
@@ -119,7 +119,7 @@
                             Lanjutkan Pembayaran →
                         </a>
                         <form method="POST" action="{{ route('orders.cancel', $order) }}"
-                              onsubmit="return confirm('Batalkan pesanan ini? Dana Escrow (jika sudah dibayar) akan kembali otomatis ke Saldo AntarPay.');">
+                              onsubmit="return confirm('Batalkan pesanan ini? Dana Escrow akan kembali otomatis ke Saldo AntarPay.');">
                             @csrf
                             <button type="submit" class="px-4 py-2 rounded-full border border-red-200 text-red-600 hover:bg-red-50 text-xs font-bold">
                                 Batalkan Pesanan

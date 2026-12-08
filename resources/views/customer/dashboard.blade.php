@@ -12,38 +12,18 @@
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
             <a href="{{ route('home') }}"
-               class="px-5 py-2.5 rounded-full bg-gofood-green hover:bg-gofood-green-dark text-white text-xs sm:text-sm font-extrabold shadow transition">
+                class="px-5 py-2.5 rounded-full bg-gofood-green hover:bg-gofood-green-dark text-white text-xs sm:text-sm font-extrabold shadow transition">
                 🍽️ Pesan Makanan
             </a>
             <a href="{{ route('settings.edit') }}"
-               class="px-4 py-2.5 rounded-full border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-bold transition">
+                class="px-4 py-2.5 rounded-full border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-bold transition">
                 ⚙️ Pengaturan
             </a>
         </div>
     </div>
 
     {{-- 2. Total Saldo & Top-Up Dompet AntarPay --}}
-    <section id="saldo" class="scroll-mt-24 grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
-            <div>
-                <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold uppercase">Saldo</span>
-                <p class="text-3xl font-extrabold text-gofood-green mt-2">Rp {{ number_format($wallet->balance, 0, ',', '.') }}</p>
-                <p class="text-xs text-slate-500 mt-1">Saldo siap dipakai untuk checkout instan dan menerima refund otomatis.</p>
-            </div>
-
-            <form method="POST" action="{{ route('wallet.topup') }}" class="space-y-2.5 bg-slate-50 p-4 rounded-xl border border-slate-200">
-                @csrf
-                <label class="block text-xs font-bold text-slate-700">Top-Up Saldo Instan</label>
-                <div class="flex gap-2">
-                    <input type="number" name="amount" min="10000" step="5000" value="100000" required
-                           class="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold">
-                    <button type="submit" class="px-4 py-2 rounded-xl bg-gofood-green hover:bg-gofood-green-dark text-white text-xs font-extrabold transition">
-                        + Top-Up
-                    </button>
-                </div>
-            </form>
-        </div>
-
+    <section id="saldo" class="scroll-mt-24 space-y-6">
         <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 space-y-3">
             <h2 class="font-extrabold text-slate-900 text-base">Mutasi Saldo Terbaru</h2>
             <div class="divide-y divide-slate-100 max-h-60 overflow-y-auto text-xs sm:text-sm">
@@ -51,7 +31,7 @@
                     <div class="py-2.5 flex items-center justify-between gap-3">
                         <div>
                             <p class="font-bold text-slate-800">{{ $entry->description }}</p>
-                            <p class="text-[11px] text-slate-500">{{ $entry->entry_type }} • {{ $entry->created_at?->format('d M Y H:i') }}</p>
+                            <p class="text-[11px] text-slate-500">{{ $entry->created_at?->format('d M Y H:i') }}</p>
                         </div>
                         <div class="text-right shrink-0">
                             <span class="font-extrabold {{ $entry->direction === 'CREDIT' ? 'text-emerald-600' : 'text-red-600' }}">
@@ -71,12 +51,11 @@
     <section id="pesanan" class="scroll-mt-24 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-                <h2 class="text-lg font-extrabold text-slate-900">Pesanan Saya ({{ $activeOrders->count() }} Aktif)</h2>
-                <p class="text-xs text-slate-500">Pantau status pesanan yang sedang diproses atau diantar kurir secara real-time.</p>
+                <h2 class="text-lg font-extrabold text-slate-900">Pesanan Saya</h2>
             </div>
             <a href="{{ route('orders.index') }}"
                class="px-4 py-2 rounded-full border border-slate-300 bg-white hover:bg-slate-50 text-xs font-extrabold text-slate-800 transition">
-                🧾 Lihat Riwayat Pesanan ({{ $pastOrdersCount }}) →
+                🧾 Lihat Riwayat Pesanan
             </a>
         </div>
 

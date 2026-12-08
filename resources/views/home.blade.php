@@ -6,6 +6,7 @@
 <div x-data="homepageCatalog({
         apiUrl: @js(route('api.restaurants')),
         location: @js($location),
+        canOrder: @js(auth()->check() && auth()->user()->isCustomer()),
         activeOrderId: @js($activeOrder?->id),
         activeOrderStatusUrl: @js($activeOrder ? route('orders.status', $activeOrder) : null),
         initialActiveStatus: @js($activeOrder?->statusLabel())
@@ -296,11 +297,13 @@
                             <div class="flex items-center justify-between pt-2.5 border-t border-[#F2F2F2]">
                                 <span class="font-extrabold text-sm text-gofood-ink">Rp {{ number_format($menu->price, 0, ',', '.') }}</span>
                                 @if($menu->restaurant->is_open)
-                                    <button type="button"
-                                            @click="quickAddToCart({{ $menu->id }})"
-                                            class="px-4 py-1.5 rounded-full border-2 border-gofood-green text-gofood-green hover:bg-gofood-green hover:text-white text-xs font-extrabold transition">
-                                        Tambah
-                                    </button>
+                                    @if(auth()->check() && auth()->user()->isCustomer())
+                                        <button type="button"
+                                                @click="quickAddToCart({{ $menu->id }})"
+                                                class="px-4 py-1.5 rounded-full border-2 border-gofood-green text-gofood-green hover:bg-gofood-green hover:text-white text-xs font-extrabold transition">
+                                            Tambah
+                                        </button>
+                                    @endif
                                 @else
                                     <span class="text-[11px] font-bold text-gofood-red">Resto Tutup</span>
                                 @endif
@@ -394,7 +397,7 @@
 
                             <div class="flex items-center justify-between pt-2.5 border-t border-[#F2F2F2]">
                                 <span class="font-extrabold text-sm text-gofood-ink" x-text="`Rp ${Number(menu.price).toLocaleString('id-ID')}`"></span>
-                                <template x-if="menu.restaurant_is_open">
+                                <template x-if="menu.restaurant_is_open && canOrder">
                                     <button type="button"
                                             @click="quickAddToCart(menu.id)"
                                             class="px-4 py-1.5 rounded-full border-2 border-gofood-green text-gofood-green hover:bg-gofood-green hover:text-white text-xs font-extrabold transition">
@@ -528,6 +531,7 @@
             restaurants: [],
             menus: [],
             loading: true,
+            canOrder: Boolean(config.canOrder),
             search: '',
             category: 'Semua',
             openOnly: false,

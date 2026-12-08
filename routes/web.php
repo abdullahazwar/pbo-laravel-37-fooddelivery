@@ -17,15 +17,9 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/home', [HomeController::class, 'index']);
 Route::get('/restaurants/{slug}', [RestaurantController::class, 'show'])->name('restaurants.show');
 
-// Live API Endpoints for Homepage & Cart
+// Live API Endpoints for Homepage
 Route::get('/api/restaurants', [HomeController::class, 'restaurants'])->name('api.restaurants');
 Route::post('/api/location', [HomeController::class, 'updateLocation'])->name('api.location');
-
-Route::get('/api/cart', [CartController::class, 'show'])->name('api.cart.show');
-Route::post('/api/cart/add', [CartController::class, 'add'])->name('api.cart.add');
-Route::post('/api/cart/voucher', [CartController::class, 'applyVoucher'])->name('api.cart.voucher');
-Route::patch('/api/cart/{menuId}', [CartController::class, 'update'])->name('api.cart.update');
-Route::delete('/api/cart', [CartController::class, 'clear'])->name('api.cart.clear');
 
 // Payment Gateway Webhook (HMAC Signature Verified)
 Route::post('/api/payments/webhook', [OrderController::class, 'webhook'])
@@ -58,8 +52,14 @@ Route::middleware('auth')->group(function (): void {
         ->name('orders.messages.store');
 });
 
-// Customer-Only Dashboard, Checkout, Wallet, Rating & Dispute Actions (RBAC: customer)
+// Customer-Only Dashboard, Cart API, Checkout, Wallet, Rating & Dispute Actions (RBAC: customer)
 Route::middleware(['auth', 'role:customer'])->group(function (): void {
+    Route::get('/api/cart', [CartController::class, 'show'])->name('api.cart.show');
+    Route::post('/api/cart/add', [CartController::class, 'add'])->name('api.cart.add');
+    Route::post('/api/cart/voucher', [CartController::class, 'applyVoucher'])->name('api.cart.voucher');
+    Route::patch('/api/cart/{menuId}', [CartController::class, 'update'])->name('api.cart.update');
+    Route::delete('/api/cart', [CartController::class, 'clear'])->name('api.cart.clear');
+
     Route::get('/customer/dashboard', [CustomerDashboardController::class, 'index'])->name('customer.dashboard');
     Route::get('/checkout', [OrderController::class, 'checkout'])->name('checkout');
     Route::post('/orders', [OrderController::class, 'store'])->middleware('throttle:10,1')->name('orders.store');

@@ -858,4 +858,45 @@ class FoodDeliveryTest extends TestCase
             ->assertDontSee('Metode Pembayaran Default')
             ->assertDontSee('Penarikan Default');
     }
+
+    public function test_cart_is_hidden_for_guests_and_aligned_with_customer_dashboard_navigation(): void
+    {
+        $restaurant = Restaurant::where('is_open', true)->firstOrFail();
+        $menu = $restaurant->menus()->where('is_available', true)->firstOrFail();
+        $customer = User::where('email', 'pelanggan@foodapp.test')->firstOrFail();
+        $merchant = User::where('email', 'resto@foodapp.test')->firstOrFail();
+
+        // Guest session: no cart button, no cart drawer, no cart API access, location picker still available
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Lokasimu:')
+            ->assertSee('Pilih Lokasi Pengantaran')
+            ->assertDontSee('Keranjang Belanja')
+            ->assertDontSee('Keranjang Pesanan')
+            ->assertSeeInOrder(['Beranda', 'Eksplor', 'Masuk']);
+
+        $this->get(route('restaurants.show', $restaurant->slug))
+            ->assertOk()
+            ->assertSee('Masuk untuk Pesan')
+            ->assertDontSee('Keranjang Belanja')
+            ->assertDontSee('Keranjang Pesanan');
+
+        $this->getJson('/api/cart')->assertUnauthorized();
+        $this->postJson('/api/cart/add', ['menu_id' => $menu->id, 'quantity' => 1])->assertUnauthorized();
+        $this->actingAs($merchant)->getJson('/api/cart')->assertForbidden();
+
+        // Customer session: cart appears inline with dashboard navigation & in desktop header
+        $this->actingAs($customer)
+            ->get('/')
+            ->assertOk()
+            ->assertSee('Keranjang Belanja')
+            ->assertSee('Keranjang Pesanan')
+            ->assertSeeInOrder(['Beranda', 'Dashboard', 'Keranjang', 'Riwayat', 'Pengaturan']);
+
+        $this->actingAs($customer)
+            ->get('/customer/dashboard')
+            ->assertOk()
+            ->assertSee('Keranjang Belanja')
+            ->assertSeeInOrder(['Beranda', 'Dashboard', 'Keranjang', 'Riwayat', 'Pengaturan']);
+    }
 }

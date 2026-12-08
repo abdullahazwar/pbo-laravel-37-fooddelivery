@@ -54,7 +54,6 @@ class RoleMenu
             'url' => $dashboardUrl,
             'anchor' => null,
             'icon_key' => 'dashboard',
-            'badge' => 'Rp '.number_format($balance, 0, ',', '.'),
         ];
 
         $settingsItem = [
@@ -136,7 +135,7 @@ class RoleMenu
     /**
      * Build mobile bottom navigation items tailored to each role.
      *
-     * @return array<int, array{key: string, label: string, url: string, anchor: ?string, icon_key: string}>
+     * @return array<int, array{key: string, label: string, url: ?string, anchor: ?string, icon_key: string, action?: string}>
      */
     public static function mobileItems(User $user): array
     {
@@ -155,6 +154,14 @@ class RoleMenu
                     'url' => route('customer.dashboard'),
                     'anchor' => null,
                     'icon_key' => 'dashboard',
+                ],
+                [
+                    'key' => 'cart',
+                    'label' => 'Keranjang',
+                    'url' => null,
+                    'anchor' => null,
+                    'icon_key' => 'cart',
+                    'action' => 'open-cart',
                 ],
                 [
                     'key' => 'history',

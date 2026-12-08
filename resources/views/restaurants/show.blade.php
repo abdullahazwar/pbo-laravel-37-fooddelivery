@@ -114,11 +114,18 @@
                             <div class="mt-4 flex items-center justify-between gap-2">
                                 <span class="font-extrabold text-gofood-ink text-base">Rp {{ number_format($menu->price, 0, ',', '.') }}</span>
                                 @if($restaurant->is_open && $inStock)
-                                    <button type="button"
-                                            @click="addToCart({{ $menu->id }}, false, selectedOptions)"
-                                            class="px-5 py-1.5 rounded-full border-2 border-gofood-green text-gofood-green hover:bg-gofood-green hover:text-white text-xs font-extrabold transition">
-                                        + Tambah
-                                    </button>
+                                    @if(auth()->check() && auth()->user()->isCustomer())
+                                        <button type="button"
+                                                @click="addToCart({{ $menu->id }}, false, selectedOptions)"
+                                                class="px-5 py-1.5 rounded-full border-2 border-gofood-green text-gofood-green hover:bg-gofood-green hover:text-white text-xs font-extrabold transition">
+                                            + Tambah
+                                        </button>
+                                    @elseif(! auth()->check())
+                                        <a href="{{ route('login') }}"
+                                           class="px-4 py-1.5 rounded-full border border-[#E8E8E8] hover:border-gofood-green text-gofood-ink hover:text-gofood-green text-xs font-bold transition">
+                                            Masuk untuk Pesan
+                                        </a>
+                                    @endif
                                 @else
                                     <span class="text-xs font-semibold text-[#9A9A9A]">Tidak tersedia</span>
                                 @endif

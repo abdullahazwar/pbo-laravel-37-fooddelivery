@@ -22,8 +22,9 @@
         'lat' => (float) (auth()->user()?->latitude ?? -5.3971400),
         'lng' => (float) (auth()->user()?->longitude ?? 105.2667900),
     ]);
-    $showCart = ! auth()->check() || auth()->user()->isCustomer();
-    $showHeaderLocation = $showCart && request()->routeIs('home');
+    $showCart = auth()->check() && auth()->user()->isCustomer();
+    $showLocationTools = ! auth()->check() || auth()->user()->isCustomer();
+    $showHeaderLocation = $showLocationTools && request()->routeIs('home');
 @endphp
 <body class="bg-white text-gofood-ink font-sans antialiased min-h-screen flex flex-col"
       x-data="appShell({
@@ -71,15 +72,10 @@
                 @if($showCart)
                     <button type="button"
                             @click="cartOpen = true"
-                            class="relative inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#E8E8E8] hover:border-gofood-green bg-white text-gofood-ink transition"
+                            class="hidden md:inline-flex relative items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#E8E8E8] hover:border-gofood-green bg-white text-gofood-ink transition"
                             aria-label="Keranjang Belanja">
                         <svg class="w-5 h-5 text-gofood-green" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
-                        <span class="text-xs font-bold hidden sm:inline" x-text="cart.count > 0 ? `${cart.count} item` : 'Keranjang'"></span>
-                        <span x-show="cart.count > 0"
-                              x-cloak
-                              x-text="cart.count"
-                              class="sm:hidden absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-gofood-green text-white text-[11px] font-bold flex items-center justify-center">
-                        </span>
+                        <span class="text-xs font-bold" x-text="cart.count > 0 ? `${cart.count} item` : 'Keranjang'"></span>
                     </button>
                 @endif
 
@@ -101,10 +97,6 @@
 
                         <div x-show="open" x-cloak @click.outside="open = false"
                              class="absolute right-0 mt-2 w-64 rounded-2xl bg-white shadow-xl border border-[#EAEAEA] overflow-hidden z-50">
-                            <div class="px-4 py-3 border-b border-[#F2F2F2] bg-[#FAFAFA]">
-                                <p class="text-sm font-bold text-gofood-ink truncate">{{ $currentUser->name }}</p>
-                                <p class="text-xs text-gofood-muted">Peran: {{ $dropdownRoleLabel }}</p>
-                            </div>
                             <nav aria-label="Navigasi Profil" class="p-2 space-y-1">
                                 @foreach($dropdownMenuItems as $menuItem)
                                     @php
@@ -230,7 +222,7 @@
         </div>
     @endif
 
-    @if($showCart)
+    @if($showLocationTools)
         {{-- Location Picker Modal --}}
         <div x-show="locationModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4">
         <div class="absolute inset-0 bg-black/45 backdrop-blur-xs" @click="locationModalOpen = false"></div>

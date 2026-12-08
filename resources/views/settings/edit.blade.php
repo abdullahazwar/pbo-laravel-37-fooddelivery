@@ -12,7 +12,7 @@
 
     @if($errors->any())
         <div class="rounded-2xl bg-red-50 border border-red-200 p-4 text-xs sm:text-sm text-gofood-red space-y-1">
-            <p class="font-extrabold">Periksa kembali input Anda:</p>
+            <p class="font-extrabold">Periksa kembali Sandi Anda:</p>
             @foreach($errors->all() as $error)
                 <p>• {{ $error }}</p>
             @endforeach
@@ -23,8 +23,8 @@
         {{-- 1. Ganti Password --}}
         <section class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
             <div>
-                <h2 class="text-lg font-extrabold text-slate-900">🔒 Ganti Password</h2>
-                <p class="text-xs text-slate-500 mt-0.5">Perbarui password akun {{ $user->email }} untuk menjaga keamanan akun.</p>
+                <h2 class="text-lg font-extrabold text-slate-900">Ganti Password</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Perbarui password untuk menjaga keamanan akun Anda</p>
             </div>
 
             <form method="POST" action="{{ route('settings.password.update') }}" class="space-y-4">
@@ -80,9 +80,8 @@
                                     <span class="block text-sm font-bold text-slate-900">{{ $label }}</span>
                                     <span class="block text-[11px] text-slate-500">
                                         @if($code === 'antarpay')
-                                            Pembayaran instan dari saldo dompet AntarPay dengan proteksi Escrow.
                                         @elseif($code === 'cod')
-                                            Bayar tunai langsung ke kurir saat makanan tiba (maks Rp {{ number_format(\App\Models\Payment::COD_MAX_AMOUNT, 0, ',', '.') }}).
+                                            Bayar tunai langsung ke kurir saat makanan tiba
                                         @else
                                             Pembayaran non-tunai terverifikasi melalui gateway resmi.
                                         @endif

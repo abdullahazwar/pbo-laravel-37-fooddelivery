@@ -25,12 +25,12 @@ class Payment extends Model
     public const STATUS_REFUNDED = 'refunded';
 
     public const METHODS = [
-        'antarpay' => 'Saldo AntarPay (Dompet Escrow Instan)',
-        'qris' => 'QRIS (Midtrans/Xendit)',
-        'va_bca' => 'Virtual Account BCA',
-        'gopay' => 'GoPay / E-Wallet',
-        'ovo' => 'OVO / DANA / ShopeePay',
-        'cod' => 'Bayar di Tempat (COD)',
+        'antarpay' => 'Saldo AntarPay',
+        'qris' => 'QRIS',
+        'va_bca' => 'Virtual Account',
+        'gopay' => 'GoPay',
+        'ovo' => 'OVO',
+        'cod' => 'Bayar di Tempat',
     ];
 
     public const COD_MAX_AMOUNT = 150000;

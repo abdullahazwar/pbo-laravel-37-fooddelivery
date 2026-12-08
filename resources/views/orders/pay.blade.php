@@ -24,8 +24,8 @@
         </div>
 
         <p class="text-xs text-slate-500 leading-relaxed">
-            Selesaikan pembayaran sesuai nominal tepat di atas melalui kanal <strong>{{ $order->payment->methodLabel() }}</strong>.
-            Status pesanan akan otomatis diteruskan ke restoran setelah callback resmi Payment Gateway terverifikasi.
+            Selesaikan pembayaran <strong>{{ $order->payment->methodLabel() }}</strong>.
+            Status pesanan akan otomatis diteruskan ke restoran
         </p>
 
         <div class="space-y-2.5">
@@ -34,7 +34,7 @@
                     @csrf
                     <button type="submit"
                             class="w-full py-3 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow transition">
-                        ✓ Konfirmasi Pembayaran Berhasil (Mode Simulasi Lokal)
+                        Pembayaran Berhasil
                     </button>
                 </form>
             @endif

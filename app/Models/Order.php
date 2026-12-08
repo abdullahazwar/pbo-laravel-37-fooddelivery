@@ -237,10 +237,10 @@ class Order extends Model
     {
         return match ($this->status) {
             self::STATUS_PENDING_PAYMENT => 'Menunggu Pembayaran',
-            self::STATUS_PAID => 'Pembayaran Terverifikasi (Escrow)',
+            self::STATUS_PAID => 'Pembayaran Escrow',
             self::STATUS_WAITING_MERCHANT => 'Menunggu Konfirmasi Resto',
-            self::STATUS_PREPARING => 'Sedang Dimasak Resto',
-            self::STATUS_SEARCHING_DRIVER => 'Mencari Kurir Terdekat',
+            self::STATUS_PREPARING => 'Sedang Dimasak',
+            self::STATUS_SEARCHING_DRIVER => 'Mencari Kurir',
             self::STATUS_DRIVER_ASSIGNED => 'Kurir Menuju Resto',
             self::STATUS_ARRIVED_AT_MERCHANT => 'Kurir Tiba di Resto',
             self::STATUS_READY_FOR_PICKUP => 'Siap Diambil Kurir',
@@ -249,9 +249,9 @@ class Order extends Model
             self::STATUS_COMPLETED => 'Selesai',
             self::STATUS_CANCELLED_BY_USER => 'Dibatalkan Pelanggan',
             self::STATUS_CANCELLED_BY_MERCHANT => 'Ditolak / Batal Resto',
-            self::STATUS_CANCELLED_BY_SYSTEM => 'Batal Otomatis (Sistem)',
-            self::STATUS_DISPUTED => 'Dalam Sengketa (Dispute)',
-            self::STATUS_REFUNDED => 'Dana Dikembalikan (Refunded)',
+            self::STATUS_CANCELLED_BY_SYSTEM => 'Batal',
+            self::STATUS_DISPUTED => 'Dalam Sengketa',
+            self::STATUS_REFUNDED => 'Dana Dikembalikan',
             default => ucfirst(strtolower(str_replace('_', ' ', $this->status))),
         };
     }
