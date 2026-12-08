@@ -102,9 +102,9 @@
             <section class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4"
                      x-data="{ bankName: @js(old('default_bank_name', $user->default_bank_name ?? 'BCA')) }">
                 <div>
-                    <h2 class="text-lg font-extrabold text-slate-900">🏦 Penarikan Default</h2>
+                    <h2 class="text-lg font-extrabold text-slate-900">Penarikan Default</h2>
                     <p class="text-xs text-slate-500 mt-0.5">
-                        Simpan rekening bank atau e-wallet utama agar otomatis terisi saat melakukan penarikan saldo (withdraw).
+                        Rekening bank atau e-wallet utama agar otomatis terisi saat melakukan penarikan saldo .
                     </p>
                 </div>
 
@@ -113,7 +113,7 @@
                     @method('PUT')
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1.5">Pilih Bank / E-Wallet Cepat</label>
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">Pilih Metode Penarikan</label>
                         <div class="flex flex-wrap gap-1.5 mb-2">
                             @foreach(['BCA', 'BRI', 'BNI', 'Mandiri', 'GoPay', 'OVO', 'DANA'] as $presetBank)
                                 <button type="button"
@@ -129,20 +129,20 @@
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Nomor Rekening / Nomor Akun</label>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nomor Rekening / E-Wallet</label>
                         <input type="text" name="default_account_number" value="{{ old('default_account_number', $user->default_account_number) }}" required placeholder="Contoh: 1234567890"
                                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-gofood-green focus:outline-none">
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Nama Pemilik Rekening (Atas Nama)</label>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nama Pemilik</label>
                         <input type="text" name="default_account_holder" value="{{ old('default_account_holder', $user->default_account_holder ?? $user->name) }}" required placeholder="Nama sesuai rekening"
                                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-gofood-green focus:outline-none">
                     </div>
 
                     <button type="submit"
                             class="w-full py-3 rounded-full bg-gofood-green hover:bg-gofood-green-dark text-white text-sm font-extrabold transition">
-                        Simpan Penarikan Default
+                        Simpan
                     </button>
                 </form>
             </section>

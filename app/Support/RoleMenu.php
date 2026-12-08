@@ -39,7 +39,7 @@ class RoleMenu
     /**
      * Build ordered navigation items for the authenticated user's role on PC.
      *
-     * @return array<int, array{key: string, label: string, short_label: string, url: string, anchor: ?string, icon_key: string, badge?: string}>
+     * @return array<int, array{key: string, label: string, short_label: string, url: ?string, anchor: ?string, icon_key: string, badge?: string, action?: string}>
      */
     public static function items(User $user): array
     {
@@ -68,6 +68,15 @@ class RoleMenu
         if ($user->isCustomer()) {
             return [
                 $dashboardItem,
+                [
+                    'key' => 'cart',
+                    'label' => 'Keranjang',
+                    'short_label' => 'Keranjang',
+                    'url' => null,
+                    'anchor' => null,
+                    'icon_key' => 'cart',
+                    'action' => 'open-cart',
+                ],
                 [
                     'key' => 'history',
                     'label' => 'Riwayat',

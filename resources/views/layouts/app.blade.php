@@ -67,18 +67,8 @@
                 </button>
             @endif
 
-            {{-- Right: Cart Pill & Auth/User Controls --}}
+            {{-- Right: Auth/User Controls --}}
             <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-                @if($showCart)
-                    <button type="button"
-                            @click="cartOpen = true"
-                            class="hidden md:inline-flex relative items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#E8E8E8] hover:border-gofood-green bg-white text-gofood-ink transition"
-                            aria-label="Keranjang Belanja">
-                        <svg class="w-5 h-5 text-gofood-green" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
-                        <span class="text-xs font-bold" x-text="cart.count > 0 ? `${cart.count} item` : 'Keranjang'"></span>
-                    </button>
-                @endif
-
                 @auth
                     @php
                         $currentUser = auth()->user();
@@ -99,29 +89,47 @@
                              class="absolute right-0 mt-2 w-64 rounded-2xl bg-white shadow-xl border border-[#EAEAEA] overflow-hidden z-50">
                             <nav aria-label="Navigasi Profil" class="p-2 space-y-1">
                                 @foreach($dropdownMenuItems as $menuItem)
-                                    @php
-                                        $isDropdownActive = match ($menuItem['key']) {
-                                            'dashboard' => request()->routeIs($ownDashboardRoute),
-                                            'pesanan' => request()->routeIs('merchant.orders') || request()->routeIs('courier.orders'),
-                                            'menu' => request()->routeIs('merchant.menus'),
-                                            'history' => request()->routeIs('orders.index'),
-                                            'settings' => request()->routeIs('settings.*'),
-                                            default => false,
-                                        };
-                                    @endphp
-                                    <a href="{{ $menuItem['url'] }}"
-                                       @click="open = false"
-                                       class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm transition {{ $isDropdownActive ? 'bg-gofood-green text-white font-bold shadow-2xs' : 'text-gofood-ink font-medium hover:bg-[#F3F4F6] hover:text-gofood-green' }}">
-                                        <span class="flex items-center gap-2.5">
-                                            <x-nav-icon :name="$menuItem['icon_key']" class="w-4 h-4 {{ $isDropdownActive ? 'text-white' : 'text-gofood-muted' }}" />
-                                            <span>{{ $menuItem['label'] }}</span>
-                                        </span>
-                                        @if(isset($menuItem['badge']))
-                                            <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full {{ $isDropdownActive ? 'bg-white/20 text-white' : 'bg-[#E8F5E9] text-gofood-green' }}">
-                                                {{ $menuItem['badge'] }}
+                                    @if(($menuItem['action'] ?? null) === 'open-cart')
+                                        <button type="button"
+                                                @click="open = false; $dispatch('open-cart')"
+                                                aria-label="Keranjang Belanja"
+                                                :class="cartOpen ? 'bg-gofood-green text-white font-bold shadow-2xs' : 'text-gofood-ink font-medium hover:bg-[#F3F4F6] hover:text-gofood-green'"
+                                                class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm transition">
+                                            <span class="flex items-center gap-2.5">
+                                                <x-nav-icon :name="$menuItem['icon_key']" class="w-4 h-4" ::class="cartOpen ? 'text-white' : 'text-gofood-muted'" />
+                                                <span>{{ $menuItem['label'] }}</span>
                                             </span>
-                                        @endif
-                                    </a>
+                                            <span x-show="cart.count > 0"
+                                                  x-cloak
+                                                  x-text="`${cart.count} item`"
+                                                  :class="cartOpen ? 'bg-white/20 text-white' : 'bg-[#E8F5E9] text-gofood-green'"
+                                                  class="text-[11px] font-extrabold px-2 py-0.5 rounded-full"></span>
+                                        </button>
+                                    @else
+                                        @php
+                                            $isDropdownActive = match ($menuItem['key']) {
+                                                'dashboard' => request()->routeIs($ownDashboardRoute),
+                                                'pesanan' => request()->routeIs('merchant.orders') || request()->routeIs('courier.orders'),
+                                                'menu' => request()->routeIs('merchant.menus'),
+                                                'history' => request()->routeIs('orders.index'),
+                                                'settings' => request()->routeIs('settings.*'),
+                                                default => false,
+                                            };
+                                        @endphp
+                                        <a href="{{ $menuItem['url'] }}"
+                                           @click="open = false"
+                                           class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm transition {{ $isDropdownActive ? 'bg-gofood-green text-white font-bold shadow-2xs' : 'text-gofood-ink font-medium hover:bg-[#F3F4F6] hover:text-gofood-green' }}">
+                                            <span class="flex items-center gap-2.5">
+                                                <x-nav-icon :name="$menuItem['icon_key']" class="w-4 h-4 {{ $isDropdownActive ? 'text-white' : 'text-gofood-muted' }}" />
+                                                <span>{{ $menuItem['label'] }}</span>
+                                            </span>
+                                            @if(isset($menuItem['badge']))
+                                                <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full {{ $isDropdownActive ? 'bg-white/20 text-white' : 'bg-[#E8F5E9] text-gofood-green' }}">
+                                                    {{ $menuItem['badge'] }}
+                                                </span>
+                                            @endif
+                                        </a>
+                                    @endif
                                 @endforeach
                             </nav>
                         </div>

@@ -14,13 +14,10 @@
     <div class="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
             <div class="flex flex-wrap items-center gap-2">
-                <span class="text-xs font-bold uppercase tracking-wide text-[#F97316]">Antrean Pesanan Mitra</span>
-                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold"
-                      :class="sseConnected ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'"
-                      x-text="sseConnected ? '● SSE Real-Time Aktif' : '● Menghubungkan Stream...'"></span>
+                <span class="text-xs font-bold uppercase tracking-wide text-[#F97316]">Antrean Pesanan</span>
             </div>
             <h1 class="text-2xl font-extrabold text-slate-900 mt-0.5">{{ $restaurant->name }}</h1>
-            <p class="text-xs text-slate-500 mt-1">Kelola antrean konfirmasi pesanan baru dan serah terima kurir secara real-time.</p>
+            <p class="text-xs text-slate-500 mt-1">Kelola antrean konfirmasi pesanan baru dan serah terima kurir</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5">
@@ -54,7 +51,7 @@
 
     {{-- 1. Real-Time Incoming Orders Queue --}}
     <section id="pesanan" class="scroll-mt-24 space-y-3">
-        <h2 class="text-lg font-extrabold text-slate-900">1. Antrean Pesanan Baru — Perlu Konfirmasi ({{ $incomingOrders->count() }})</h2>
+        <h2 class="text-lg font-extrabold text-slate-900">Antrean Pesanan Baru</h2>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             @forelse($incomingOrders as $order)
                 @php
@@ -117,7 +114,7 @@
 
     {{-- 2. Active Kitchen & Pickup Queue --}}
     <section class="space-y-3">
-        <h2 class="text-lg font-extrabold text-slate-900">2. Pesanan Sedang Diproses & Penjemputan Kurir ({{ $processingOrders->count() }})</h2>
+        <h2 class="text-lg font-extrabold text-slate-900">Pesanan Sedang Diproses</h2>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             @forelse($processingOrders as $order)
                 <div class="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
@@ -166,13 +163,13 @@
 
     {{-- 3. Recent Transaction History --}}
     <section class="bg-white rounded-2xl border border-slate-200 p-6 space-y-3">
-        <h2 class="font-extrabold text-slate-900 text-base">3. Riwayat Transaksi Toko Selesai/Batal ({{ $historyOrders->count() }})</h2>
+        <h2 class="font-extrabold text-slate-900 text-base">Riwayat Transaksi Toko</h2>
         <div class="divide-y divide-slate-100 max-h-72 overflow-y-auto text-xs sm:text-sm">
             @forelse($historyOrders->take(20) as $hOrder)
                 <div class="py-2.5 flex items-center justify-between gap-2">
                     <div>
                         <a href="{{ route('orders.show', $hOrder) }}" class="font-bold text-slate-800 hover:underline">#{{ $hOrder->order_code }}</a>
-                        <span class="block text-[11px] text-slate-500">{{ $hOrder->statusLabel() }} • {{ $hOrder->created_at?->format('d M Y H:i') }}</span>
+                        <span class="block text-[11px] text-slate-500">{{ $hOrder->created_at?->format('d M Y H:i') }}</span>
                     </div>
                     <span class="font-bold text-slate-800">Rp {{ number_format($hOrder->subtotal, 0, ',', '.') }}</span>
                 </div>

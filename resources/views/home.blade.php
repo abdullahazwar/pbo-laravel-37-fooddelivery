@@ -90,7 +90,7 @@
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7zm13 5h5m-3 0h.01"/></svg>
                     </span>
                     <div>
-                        <span class="block text-[11px] font-bold text-gofood-muted group-hover:text-gofood-green">Total Saldo {{ \App\Support\RoleMenu::roleLabel($homeUser) }}</span>
+                        <span class="block text-[11px] font-bold text-gofood-muted group-hover:text-gofood-green">Saldo Saat Ini</span>
                         <span class="block text-base sm:text-lg font-extrabold text-gofood-ink">Rp {{ number_format($homeBalance, 0, ',', '.') }}</span>
                     </div>
                 </a>

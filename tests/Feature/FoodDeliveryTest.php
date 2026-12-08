@@ -741,7 +741,7 @@ class FoodDeliveryTest extends TestCase
             ->assertOk()
             ->assertSee('Lokasimu:')
             ->assertSee('Navigasi Mobile')
-            ->assertSee('Total Saldo Pelanggan')
+            ->assertSee('Saldo Saat Ini')
             ->assertSeeInOrder(['Beranda', 'Dashboard', 'Riwayat', 'Pengaturan']);
 
         $this->actingAs($courier)

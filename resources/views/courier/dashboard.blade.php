@@ -20,10 +20,6 @@
     <div class="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
             <div class="flex flex-wrap items-center gap-2">
-                <span class="text-xs font-bold uppercase tracking-wide text-[#F97316]">Dashboard Mitra Kurir</span>
-                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold"
-                      :class="sseConnected ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'"
-                      x-text="sseConnected ? '● SSE Dispatch Live' : '● Sinkronisasi...'"></span>
                 @if(!$courier->is_verified)
                     <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">Menunggu Verifikasi Admin</span>
                 @endif
@@ -31,22 +27,16 @@
             <h1 class="text-2xl font-extrabold text-slate-900 mt-0.5">{{ $courier->name }}</h1>
             <p class="text-xs text-slate-600 mt-1">
                 Plat: <strong>{{ $courier->vehicle_plate ?? 'BE 4521 AR' }}</strong>
-                • Rating: <strong class="text-amber-600">★ {{ number_format($courier->rating, 1) }}</strong>
-                • GPS: <span class="font-mono" x-text="`${Number(lat).toFixed(5)}, ${Number(lng).toFixed(5)}`"></span>
-                <span class="text-emerald-700 font-bold" x-show="gpsStatus" x-text="`(${gpsStatus})`"></span>
+                <br>Rating: <strong class="text-amber-600">★ {{ number_format($courier->rating, 1) }}</strong>
             </p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5">
-            <button type="button" @click="sendBrowserGps()"
-                    class="px-4 py-2 rounded-full border border-gofood-green bg-[#E8F5E9] hover:bg-[#D7F0DA] text-gofood-green text-xs font-extrabold transition">
-                📡 Pancarkan GPS Sekarang
-            </button>
             <form method="POST" action="{{ route('courier.toggle-online') }}">
                 @csrf
                 <button type="submit"
                         class="px-5 py-2.5 rounded-full font-bold text-xs sm:text-sm shadow transition {{ $courier->is_online ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-slate-700 hover:bg-slate-800 text-white' }}">
-                    {{ $courier->is_online ? '🟢 Status: ONLINE (Siap Dispatch)' : '⚫ Status: OFFLINE' }}
+                    {{ $courier->is_online ? 'ONLINE' : 'OFFLINE' }}
                 </button>
             </form>
         </div>

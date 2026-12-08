@@ -87,7 +87,7 @@
 
                 <template x-if="status === 'DISPUTED'">
                     <div class="p-4 rounded-xl bg-purple-50 border border-purple-200 text-sm text-purple-900">
-                        <p class="font-extrabold">⚖️ Pesanan Sedang Ditinjau Admin (Dispute)</p>
+                        <p class="font-extrabold">⚖️ Pesanan Sedang Ditinjau Admin</p>
                         <p class="text-xs mt-1">Saldo ditahan sementara</p>
                     </div>
                 </template>

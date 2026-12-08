@@ -15,16 +15,13 @@
     <div class="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
             <div class="flex flex-wrap items-center gap-2">
-                <span class="text-xs font-bold uppercase tracking-wide text-[#F97316]">Dashboard Mitra Restoran</span>
-                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold"
-                      :class="sseConnected ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'"
-                      x-text="sseConnected ? '● SSE Real-Time Aktif' : '● Menghubungkan Stream...'"></span>
+                <span class="text-xs font-bold uppercase tracking-wide text-[#F97316]">Dashboard Restoran</span>
                 @if(!$restaurant->is_verified)
                     <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">Menunggu Verifikasi Admin</span>
                 @endif
             </div>
             <h1 class="text-2xl font-extrabold text-slate-900 mt-0.5">{{ $restaurant->name }}</h1>
-            <p class="text-xs text-slate-500 mt-1">{{ $restaurant->address }} • Jam {{ $restaurant->open_time }} - {{ $restaurant->close_time }} • ★ {{ number_format($restaurant->rating, 1) }}</p>
+            <p class="text-xs text-slate-500 mt-1">{{ $restaurant->address }} <br>Jam {{ $restaurant->open_time }} - {{ $restaurant->close_time }} <br>★ {{ number_format($restaurant->rating, 1) }}</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5">
@@ -53,15 +50,14 @@
     {{-- 1. Saldo (Align Items Center Fill) & Tarik Dana --}}
     <section id="saldo" class="scroll-mt-24 bg-white rounded-2xl border border-slate-200 p-6 space-y-6">
         <div class="w-full rounded-2xl bg-gofood-green text-white p-6 sm:p-8 flex flex-col items-center justify-center text-center space-y-2 shadow-xs">
-            <span class="px-3 py-1 rounded-full bg-white/20 text-white text-[11px] font-extrabold uppercase tracking-wide">Total Saldo Restoran</span>
             <p class="text-3xl sm:text-4xl font-extrabold" x-text="formatRp(walletBalance)">Rp {{ number_format($wallet->balance, 0, ',', '.') }}</p>
-            <p class="text-xs text-white/90 max-w-md">Pencairan split settlement otomatis (Subtotal - Komisi Platform) masuk ke saldo ini saat pengantaran selesai.</p>
+            <p class="text-xs text-white/90 max-w-md">Total Pencairan Saldo</p>
         </div>
 
         <form method="POST" action="{{ route('merchant.withdraw') }}" class="max-w-xl mx-auto w-full space-y-3 pt-2">
             @csrf
             <div class="flex items-center justify-between">
-                <p class="text-sm font-extrabold text-slate-800">Tarik Saldo (Withdraw)</p>
+                <p class="text-sm font-extrabold text-slate-800">Tarik Saldo</p>
                 <a href="{{ route('settings.edit') }}" class="text-xs font-bold text-gofood-green hover:underline">Atur Penarikan Default</a>
             </div>
             <input type="number" name="amount" min="10000" placeholder="Nominal penarikan (min Rp 10.000)" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">

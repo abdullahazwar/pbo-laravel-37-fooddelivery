@@ -6,18 +6,13 @@
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-            <span class="text-xs font-bold uppercase tracking-wide text-gofood-green">Manajemen Menu & Toko</span>
+            <span class="text-xs font-bold uppercase tracking-wide text-gofood-green">Manajemen Menu</span>
             <h1 class="text-2xl font-extrabold text-slate-900">{{ $restaurant->name }}</h1>
         </div>
-        <a href="{{ route('restaurants.show', $restaurant->slug) }}" target="_blank"
-           class="px-4 py-2 rounded-full border border-gofood-green text-gofood-green hover:bg-[#E8F5E9] font-bold text-xs sm:text-sm transition">
-            Lihat Toko ↗
-        </a>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <section id="menu" class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 space-y-5">
-            <h2 class="text-lg font-extrabold text-slate-900">Manajemen Menu, Varian & Stok ({{ $menus->count() }})</h2>
 
             @if($errors->any())
                 <div class="rounded-xl bg-red-50 border border-red-200 p-3.5 text-xs text-red-700 space-y-1">
