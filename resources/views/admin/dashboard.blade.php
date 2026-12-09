@@ -87,21 +87,21 @@
                         :style="(focusedSection === section.key || hoveredSection === section.key)
                             ? `border-color: ${section.color}; background-color: ${focusedSection === section.key ? section.softBg : '#FFFFFF'}; box-shadow: 0 0 0 3px ${section.color}28, 0 8px 20px -6px ${section.color}38;`
                             : ''"
-                        class="group text-left rounded-xl border-2 border-slate-200 bg-white p-4 transition-all duration-200 cursor-pointer relative">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="flex items-center gap-2 text-xs font-bold text-slate-600">
+                        class="group text-left rounded-xl border-2 border-slate-200 bg-white p-4 transition-[border-color,box-shadow,background-color,opacity] duration-200 cursor-pointer relative">
+                    <div class="flex items-center justify-between gap-2 min-h-6">
+                        <span class="flex items-center gap-2 text-xs font-bold text-slate-600 min-w-0">
                             <span class="w-2.5 h-2.5 rounded-full shrink-0" :style="`background-color: ${section.color}`"></span>
-                            <span x-text="section.label"></span>
+                            <span class="truncate" x-text="section.label"></span>
                         </span>
                         <span x-show="focusedSection === section.key"
                               x-cloak
-                              class="px-2 py-0.5 rounded-full text-[10px] font-extrabold text-white shrink-0"
+                              class="px-2 py-0.5 rounded-full text-[10px] leading-4 font-extrabold text-white shrink-0"
                               :style="`background-color: ${section.color}`"
                               x-text="hoveredSection === section.key ? 'Klik: Lihat Semua' : 'Fokus'">
                         </span>
                         <span x-show="focusedSection !== section.key && hoveredSection === section.key"
                               x-cloak
-                              class="px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 transition"
+                              class="px-2 py-0.5 rounded-full text-[10px] leading-4 font-extrabold shrink-0"
                               :style="`background-color: ${section.softBg}; color: ${section.color}; border: 1px solid ${section.color}40;`">
                             Klik untuk fokus
                         </span>
@@ -157,19 +157,19 @@
             </div>
 
             <div class="relative w-full overflow-x-auto">
-                <div class="w-full min-w-[560px]"
-                     @mousemove="onChartPointer($event)"
-                     @click="onChartPointer($event)"
-                     x-html="renderChartSvg()"></div>
+                <div class="w-full min-w-140"
+                    @mousemove="onChartPointer($event)"
+                    @click="onChartPointer($event)"
+                    x-html="renderChartSvg()"></div>
 
                 {{-- Hover / Tap Tooltip Card --}}
                 <div x-show="hoveredIndex !== null && chartPoints()[hoveredIndex]"
-                     x-cloak
-                     class="mt-2 sm:mt-0 sm:absolute sm:top-2 sm:right-3 rounded-xl bg-slate-900/95 text-white px-3.5 py-2.5 text-xs shadow-lg min-w-56 space-y-1.5 pointer-events-none">
+                    x-cloak
+                    class="mt-2 sm:mt-0 sm:absolute sm:top-2 sm:right-3 rounded-xl bg-slate-900/95 text-white px-3.5 py-2.5 text-xs shadow-lg min-w-56 space-y-1.5 pointer-events-none">
                     <div class="flex items-center justify-between gap-3 border-b border-slate-700 pb-1">
                         <span class="font-extrabold" x-text="chartPoints()[hoveredIndex]?.full_label"></span>
                         <span class="text-[11px] text-emerald-300 font-bold"
-                              x-text="`${chartPoints()[hoveredIndex]?.orders_count ?? 0} selesai`"></span>
+                            x-text="`${chartPoints()[hoveredIndex]?.orders_count ?? 0} selesai`"></span>
                     </div>
                     <template x-for="section in visibleSections()" :key="'tip-' + section.key">
                         <div class="flex items-center justify-between gap-3">
@@ -187,7 +187,7 @@
             <div x-show="(currentDataset().total_completed_orders ?? 0) === 0"
                  x-cloak
                  class="mt-2 rounded-xl bg-white/90 border border-slate-200 px-3 py-2 text-[11px] text-slate-600 flex items-center justify-between gap-2">
-                <span>Belum ada pesanan berstatus <strong>Selesai (COMPLETED)</strong> pada rentang ini. Grafik otomatis terisi saat pesanan selesai.</span>
+                <span>Belum ada pesanan berstatus <strong>Selesai</strong> pada rentang ini. Grafik otomatis terisi saat pesanan selesai.</span>
             </div>
 
             {{-- Interactive Legend Strip --}}
