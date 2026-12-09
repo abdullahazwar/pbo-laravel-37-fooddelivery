@@ -899,4 +899,179 @@ class FoodDeliveryTest extends TestCase
             ->assertSee('Keranjang Belanja')
             ->assertSeeInOrder(['Beranda', 'Dashboard', 'Keranjang', 'Riwayat', 'Pengaturan']);
     }
+
+    public function test_admin_pages_separation_flexible_sales_chart_complaints_escrow_and_settings(): void
+    {
+        $admin = User::where('email', 'admin@foodapp.test')->firstOrFail();
+        $customer = User::where('email', 'pelanggan@foodapp.test')->firstOrFail();
+        $merchant = User::where('email', 'resto@foodapp.test')->firstOrFail();
+        $courier = User::where('email', 'kurir@foodapp.test')->firstOrFail();
+        $restaurant = Restaurant::where('user_id', $merchant->id)->firstOrFail();
+        $menu = $restaurant->menus()->firstOrFail();
+        $orderService = app(OrderService::class);
+
+        // 1. Create & complete one order so flexible sales analytics has real data
+        $completedOrder = $orderService->createOrderFromCart(
+            $customer,
+            $restaurant,
+            [['menu_id' => $menu->id, 'quantity' => 2]],
+            [
+                'delivery_address' => 'Jl. Ahmad Yani No. 12',
+                'recipient_phone' => '081234567890',
+                'payment_method' => 'antarpay',
+            ]
+        );
+        $completedOrder = $orderService->merchantAccept($completedOrder, $merchant);
+        $completedOrder = $orderService->merchantMarkReady($completedOrder, $merchant);
+        $completedOrder = $orderService->courierClaim($completedOrder, $courier);
+        $completedOrder = $orderService->courierAdvanceStatus($completedOrder, $courier);
+        $completedOrder = $orderService->courierAdvanceStatus($completedOrder, $courier);
+        $completedOrder = $orderService->courierAdvanceStatus($completedOrder, $courier);
+        $completedOrder = $orderService->courierAdvanceStatus($completedOrder, $courier);
+        $this->assertSame(Order::STATUS_COMPLETED, $completedOrder->status);
+
+        // 2. Admin Dashboard: flexible sales chart + ledger log, separated from orders/complaints/partner management
+        $this->actingAs($admin)
+            ->get('/admin/dashboard')
+            ->assertOk()
+            ->assertSeeInOrder(['Dashboard', 'Pesanan', 'Keluhan', 'Pengaturan'])
+            ->assertSee('Grafik Penjualan Fleksibel')
+            ->assertSee('Per Hari')
+            ->assertSee('Per Minggu')
+            ->assertSee('Per Bulan')
+            ->assertSee('Audit Ledger Keuangan Double-Entry Terbaru')
+            ->assertDontSee('Pantauan Seluruh Order & Eksekusi Pembatalan Paksa', false)
+            ->assertDontSee('Keputusan Komplain')
+            ->assertDontSee('Manajemen & Verifikasi Mitra Restoran', false)
+            ->assertDontSee('Manajemen & Verifikasi Mitra Kurir', false);
+
+        // 3. Flexible analytics JSON endpoint supports daily, weekly, monthly & reflects completed order sales
+        $dailyRes = $this->actingAs($admin)
+            ->getJson('/admin/analytics?period=daily&window=7')
+            ->assertOk()
+            ->assertJsonPath('period', 'daily')
+            ->assertJsonPath('window', 7)
+            ->assertJsonPath('summary.total_sales.total', $completedOrder->total_price)
+            ->assertJsonPath('summary.merchant_sales.total', $completedOrder->subtotal)
+            ->json();
+        $this->assertCount(7, $dailyRes['points']);
+
+        $weeklyRes = $this->actingAs($admin)
+            ->getJson('/admin/analytics?period=weekly&window=4')
+            ->assertOk()
+            ->assertJsonPath('period', 'weekly')
+            ->assertJsonPath('window', 4)
+            ->assertJsonPath('summary.total_sales.total', $completedOrder->total_price)
+            ->json();
+        $this->assertCount(4, $weeklyRes['points']);
+
+        $monthlyRes = $this->actingAs($admin)
+            ->getJson('/admin/analytics?period=monthly&window=6')
+            ->assertOk()
+            ->assertJsonPath('period', 'monthly')
+            ->assertJsonPath('window', 6)
+            ->assertJsonPath('summary.total_sales.total', $completedOrder->total_price)
+            ->json();
+        $this->assertCount(6, $monthlyRes['points']);
+
+        // 4. Separate Admin Pesanan page
+        $this->actingAs($admin)
+            ->get('/admin/orders')
+            ->assertOk()
+            ->assertSee('Pantauan Seluruh Order & Eksekusi Pembatalan Paksa', false)
+            ->assertSee($completedOrder->order_code);
+
+        // 5. New Admin Keluhan page: Konfirmasi Dana Tertahan + Komplain
+        $balanceBeforeHeld = $customer->wallet->fresh()->balance;
+        $heldOrder = $orderService->createOrderFromCart(
+            $customer,
+            $restaurant,
+            [['menu_id' => $menu->id, 'quantity' => 1]],
+            [
+                'delivery_address' => 'Jl. Ahmad Yani No. 12',
+                'recipient_phone' => '081234567890',
+                'payment_method' => 'antarpay',
+            ]
+        );
+        $this->assertSame(Order::ESCROW_HELD, $heldOrder->escrow_status);
+
+        $this->actingAs($admin)
+            ->get('/admin/complaints')
+            ->assertOk()
+            ->assertSee('Konfirmasi Dana Tertahan (Escrow)')
+            ->assertSee('Keputusan Komplain')
+            ->assertSee($heldOrder->order_code);
+
+        // Premature release while still WAITING_MERCHANT is blocked cleanly by state machine
+        $this->actingAs($admin)
+            ->post("/admin/escrow/{$heldOrder->id}/confirm", [
+                'decision' => 'release',
+                'admin_note' => 'Coba cairkan dini',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('error');
+        $this->assertSame(Order::ESCROW_HELD, $heldOrder->fresh()->escrow_status);
+
+        // Refund confirmation on held escrow restores customer wallet cleanly
+        $this->actingAs($admin)
+            ->post("/admin/escrow/{$heldOrder->id}/confirm", [
+                'decision' => 'refund',
+                'admin_note' => 'Resto tidak merespons, dana dikembalikan ke pelanggan.',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertSame(Order::ESCROW_REFUNDED, $heldOrder->fresh()->escrow_status);
+        $this->assertSame($balanceBeforeHeld, $customer->wallet->fresh()->balance);
+
+        // Release confirmation on held escrow at ARRIVED_AT_CUSTOMER settles funds cleanly
+        $releaseOrder = $orderService->createOrderFromCart(
+            $customer,
+            $restaurant,
+            [['menu_id' => $menu->id, 'quantity' => 1]],
+            [
+                'delivery_address' => 'Jl. Ahmad Yani No. 12',
+                'recipient_phone' => '081234567890',
+                'payment_method' => 'antarpay',
+            ]
+        );
+        $releaseOrder = $orderService->merchantAccept($releaseOrder, $merchant);
+        $releaseOrder = $orderService->merchantMarkReady($releaseOrder, $merchant);
+        $releaseOrder = $orderService->courierClaim($releaseOrder, $courier);
+        $releaseOrder = $orderService->courierAdvanceStatus($releaseOrder, $courier);
+        $releaseOrder = $orderService->courierAdvanceStatus($releaseOrder, $courier);
+        $releaseOrder = $orderService->courierAdvanceStatus($releaseOrder, $courier); // ARRIVED_AT_CUSTOMER
+        $this->assertSame(Order::STATUS_ARRIVED_AT_CUSTOMER, $releaseOrder->status);
+
+        $this->actingAs($admin)
+            ->post("/admin/escrow/{$releaseOrder->id}/confirm", [
+                'decision' => 'release',
+                'admin_note' => 'Pengantaran terkonfirmasi sampai, cairkan dana ke mitra.',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertSame(Order::STATUS_COMPLETED, $releaseOrder->fresh()->status);
+        $this->assertSame(Order::ESCROW_SETTLED, $releaseOrder->fresh()->escrow_status);
+
+        // 6. Admin Settings page contains Ganti Password, Manajemen Mitra & Kurir, and Keluar dari Akun
+        $this->actingAs($admin)
+            ->get('/settings')
+            ->assertOk()
+            ->assertSee('Ganti Password')
+            ->assertSee('Manajemen & Verifikasi Mitra Restoran', false)
+            ->assertSee('Manajemen & Verifikasi Mitra Kurir', false)
+            ->assertSee('Keluar dari Akun');
+
+        // 7. RBAC: non-admin cannot access new admin endpoints or admin partner management in /settings
+        foreach ([$customer, $merchant, $courier] as $nonAdmin) {
+            $this->actingAs($nonAdmin)->get('/admin/orders')->assertForbidden();
+            $this->actingAs($nonAdmin)->get('/admin/complaints')->assertForbidden();
+            $this->actingAs($nonAdmin)->getJson('/admin/analytics')->assertForbidden();
+            $this->actingAs($nonAdmin)->get('/settings')
+                ->assertOk()
+                ->assertDontSee('Manajemen & Verifikasi Mitra Restoran', false)
+                ->assertDontSee('Manajemen & Verifikasi Mitra Kurir', false);
+        }
+    }
 }

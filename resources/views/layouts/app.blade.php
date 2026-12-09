@@ -109,7 +109,8 @@
                                         @php
                                             $isDropdownActive = match ($menuItem['key']) {
                                                 'dashboard' => request()->routeIs($ownDashboardRoute),
-                                                'pesanan' => request()->routeIs('merchant.orders') || request()->routeIs('courier.orders'),
+                                                'pesanan' => request()->routeIs('merchant.orders') || request()->routeIs('courier.orders') || request()->routeIs('admin.orders'),
+                                                'keluhan' => request()->routeIs('admin.complaints'),
                                                 'menu' => request()->routeIs('merchant.menus'),
                                                 'history' => request()->routeIs('orders.index'),
                                                 'settings' => request()->routeIs('settings.*'),

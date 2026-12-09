@@ -108,6 +108,9 @@ Route::middleware(['auth', 'role:courier'])->prefix('courier')->name('courier.')
 // Admin Backoffice, Live Monitor, Tariff/Commission Settings, Vouchers & Dispute Resolution (RBAC: admin)
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function (): void {
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/analytics', [AdminDashboardController::class, 'analyticsJson'])->name('analytics');
+    Route::get('/orders', [AdminDashboardController::class, 'orders'])->name('orders');
+    Route::get('/complaints', [AdminDashboardController::class, 'complaints'])->name('complaints');
     Route::get('/live', [AdminDashboardController::class, 'liveJson'])->name('live');
     Route::get('/stream', [AdminDashboardController::class, 'stream'])->name('stream');
     Route::post('/restaurants/{restaurant}/toggle-verify', [AdminDashboardController::class, 'toggleVerifyRestaurant'])->name('restaurants.toggle-verify');
@@ -118,5 +121,6 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('/vouchers', [AdminDashboardController::class, 'storeVoucher'])->name('vouchers.store');
     Route::post('/vouchers/{voucher}/toggle', [AdminDashboardController::class, 'toggleVoucher'])->name('vouchers.toggle');
     Route::post('/disputes/{dispute}/resolve', [AdminDashboardController::class, 'resolveDispute'])->name('disputes.resolve');
+    Route::post('/escrow/{order}/confirm', [AdminDashboardController::class, 'confirmEscrow'])->name('escrow.confirm');
     Route::post('/orders/{order}/cancel', [AdminDashboardController::class, 'cancelDispute'])->name('orders.cancel');
 });

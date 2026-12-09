@@ -4,7 +4,8 @@
     $isHome = request()->routeIs('home');
     $isDashboard = $user && request()->routeIs(\App\Support\RoleMenu::dashboardRouteName($user));
     $isOrders = request()->routeIs('orders.index');
-    $isMitraOrders = request()->routeIs('merchant.orders') || request()->routeIs('courier.orders');
+    $isMitraOrders = request()->routeIs('merchant.orders') || request()->routeIs('courier.orders') || request()->routeIs('admin.orders');
+    $isAdminComplaints = request()->routeIs('admin.complaints');
     $isMerchantMenus = request()->routeIs('merchant.menus');
     $isSettings = request()->routeIs('settings.*');
 
@@ -12,6 +13,7 @@
         $isHome => 'home',
         $isOrders => 'history',
         $isMitraOrders => 'pesanan',
+        $isAdminComplaints => 'keluhan',
         $isMerchantMenus => 'menu',
         $isSettings => 'settings',
         $isDashboard => 'dashboard',

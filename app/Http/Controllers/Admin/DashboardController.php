@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Models\Voucher;
 use App\Models\Wallet;
 use App\Models\WalletLedger;
+use App\Services\AdminAnalyticsService;
 use App\Services\DispatchService;
 use App\Services\OrderService;
 use App\Services\PlatformConfigService;
@@ -32,6 +33,7 @@ class DashboardController extends Controller
         private readonly WalletLedgerInterface $walletService,
         private readonly DispatchService $dispatchService,
         private readonly PlatformConfigService $configService,
+        private readonly AdminAnalyticsService $analyticsService,
     ) {}
 
     public function index(): View
@@ -40,20 +42,6 @@ class DashboardController extends Controller
 
         $escrowWallet = $this->walletService->getOrCreateSystemWallet(Wallet::SYSTEM_ESCROW);
         $revenueWallet = $this->walletService->getOrCreateSystemWallet(Wallet::SYSTEM_REVENUE);
-
-        $restaurants = Restaurant::with('owner.wallet')->latest()->get();
-        $couriers = User::with('wallet')->where('role', User::ROLE_COURIER)->latest()->get();
-        $orders = Order::with(['customer', 'restaurant', 'courier', 'payment', 'statusLogs', 'dispute'])
-            ->latest()
-            ->limit(50)
-            ->get();
-
-        $disputes = Dispute::with(['order.customer', 'order.restaurant', 'order.courier', 'order.statusLogs', 'order.messages.sender', 'reporter', 'admin'])
-            ->orderByRaw("CASE WHEN status = 'OPEN' THEN 0 ELSE 1 END")
-            ->latest()
-            ->get();
-
-        $vouchers = Voucher::latest()->get();
 
         $platformLedgers = WalletLedger::with(['wallet.user', 'order'])
             ->latest('id')
@@ -65,29 +53,123 @@ class DashboardController extends Controller
                 'total_orders' => Order::count(),
                 'active_orders' => Order::whereIn('status', Order::ACTIVE_STATUSES)->count(),
                 'open_disputes' => Dispute::where('status', Dispute::STATUS_OPEN)->count(),
+                'held_orders' => Order::where('escrow_status', Order::ESCROW_HELD)->count(),
                 'total_revenue' => Order::where('status', Order::STATUS_COMPLETED)->sum('total_price'),
                 'escrow_balance' => $escrowWallet->balance,
                 'platform_revenue' => $revenueWallet->balance,
-                'restaurants_count' => $restaurants->count(),
-                'couriers_count' => $couriers->count(),
+                'restaurants_count' => Restaurant::count(),
+                'couriers_count' => User::where('role', User::ROLE_COURIER)->count(),
             ],
-            'settings' => [
-                'base_fee' => $this->configService->getBaseFee(),
-                'per_km_fee' => $this->configService->getPerKmFee(),
-                'max_radius_km' => $this->configService->getMaxRadiusKm(),
-                'service_fee' => $this->configService->getServiceFee(),
-                'merchant_commission_percent' => $this->configService->getMerchantCommissionPercent(),
-                'driver_commission_percent' => $this->configService->getDriverCommissionPercent(),
-                'merchant_accept_timeout_sec' => $this->configService->getMerchantAcceptTimeoutSec(),
-                'driver_offer_timeout_sec' => $this->configService->getDriverOfferTimeoutSec(),
-            ],
-            'restaurants' => $restaurants,
-            'couriers' => $couriers,
-            'orders' => $orders,
-            'disputes' => $disputes,
-            'vouchers' => $vouchers,
+            'salesAnalytics' => $this->analyticsService->buildAllPeriods(),
             'platformLedgers' => $platformLedgers,
         ]);
+    }
+
+    public function analyticsJson(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'period' => ['nullable', 'in:daily,weekly,monthly'],
+            'window' => ['nullable', 'integer', 'in:4,6,7,8,12,14,30'],
+        ]);
+
+        $period = (string) ($validated['period'] ?? AdminAnalyticsService::PERIOD_DAILY);
+        $window = isset($validated['window']) ? (int) $validated['window'] : null;
+
+        return response()->json($this->analyticsService->buildSeries($period, $window));
+    }
+
+    public function orders(Request $request): View
+    {
+        $this->dispatchService->processTimeouts($this->orderService);
+
+        $filter = (string) $request->query('status', 'all');
+        $search = trim((string) $request->query('q', ''));
+
+        $ordersQuery = Order::with(['customer', 'restaurant', 'courier', 'payment', 'statusLogs', 'dispute'])
+            ->latest();
+
+        if ($filter === 'active') {
+            $ordersQuery->whereIn('status', Order::ACTIVE_STATUSES);
+        } elseif ($filter === 'completed') {
+            $ordersQuery->where('status', Order::STATUS_COMPLETED);
+        } elseif ($filter === 'disputed') {
+            $ordersQuery->where('status', Order::STATUS_DISPUTED);
+        } elseif ($filter === 'cancelled') {
+            $ordersQuery->whereIn('status', Order::CANCELLED_STATUSES);
+        }
+
+        if ($search !== '') {
+            $ordersQuery->where(function ($query) use ($search): void {
+                $query->where('order_code', 'like', "%{$search}%")
+                    ->orWhereHas('customer', fn ($q) => $q->where('name', 'like', "%{$search}%"))
+                    ->orWhereHas('restaurant', fn ($q) => $q->where('name', 'like', "%{$search}%"));
+            });
+        }
+
+        return view('admin.orders', [
+            'orders' => $ordersQuery->limit(100)->get(),
+            'activeFilter' => in_array($filter, ['all', 'active', 'completed', 'disputed', 'cancelled'], true) ? $filter : 'all',
+            'search' => $search,
+            'stats' => [
+                'total_orders' => Order::count(),
+                'active_orders' => Order::whereIn('status', Order::ACTIVE_STATUSES)->count(),
+                'completed_orders' => Order::where('status', Order::STATUS_COMPLETED)->count(),
+                'cancelled_orders' => Order::whereIn('status', Order::CANCELLED_STATUSES)->count(),
+            ],
+        ]);
+    }
+
+    public function complaints(): View
+    {
+        $this->dispatchService->processTimeouts($this->orderService);
+
+        $escrowWallet = $this->walletService->getOrCreateSystemWallet(Wallet::SYSTEM_ESCROW);
+
+        $heldOrders = Order::with(['customer', 'restaurant', 'courier', 'payment', 'dispute', 'statusLogs'])
+            ->where('escrow_status', Order::ESCROW_HELD)
+            ->latest()
+            ->get();
+
+        $disputes = Dispute::with(['order.customer', 'order.restaurant', 'order.courier', 'order.statusLogs', 'order.messages.sender', 'reporter', 'admin'])
+            ->orderByRaw("CASE WHEN status = 'OPEN' THEN 0 ELSE 1 END")
+            ->latest()
+            ->get();
+
+        return view('admin.complaints', [
+            'heldOrders' => $heldOrders,
+            'disputes' => $disputes,
+            'stats' => [
+                'escrow_balance' => $escrowWallet->balance,
+                'held_orders_count' => $heldOrders->count(),
+                'open_disputes' => $disputes->where('status', Dispute::STATUS_OPEN)->count(),
+                'resolved_disputes' => $disputes->where('status', '!=', Dispute::STATUS_OPEN)->count(),
+            ],
+        ]);
+    }
+
+    public function confirmEscrow(Request $request, Order $order): RedirectResponse
+    {
+        $validated = $request->validate([
+            'decision' => ['required', 'in:release,refund'],
+            'admin_note' => ['required', 'string', 'max:500'],
+        ]);
+
+        try {
+            $updated = $this->orderService->adminConfirmEscrow(
+                $order,
+                $request->user(),
+                $validated['decision'],
+                $validated['admin_note']
+            );
+        } catch (OrderException|InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        $actionLabel = $validated['decision'] === 'release'
+            ? 'dikonfirmasi dan dicairkan (Settlement) ke mitra'
+            : 'dibatalkan dan dikembalikan (Refund) ke saldo pelanggan';
+
+        return back()->with('success', "Dana tertahan pesanan #{$updated->order_code} berhasil {$actionLabel}.");
     }
 
     public function liveJson(): JsonResponse

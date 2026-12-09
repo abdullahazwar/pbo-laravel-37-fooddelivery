@@ -130,12 +130,20 @@ class RoleMenu
         return [
             $dashboardItem,
             [
-                'key' => 'orders',
+                'key' => 'pesanan',
                 'label' => 'Pesanan',
                 'short_label' => 'Pesanan',
-                'url' => $dashboardUrl.'#pesanan',
-                'anchor' => 'pesanan',
+                'url' => route('admin.orders'),
+                'anchor' => null,
                 'icon_key' => 'orders',
+            ],
+            [
+                'key' => 'keluhan',
+                'label' => 'Keluhan',
+                'short_label' => 'Keluhan',
+                'url' => route('admin.complaints'),
+                'anchor' => null,
+                'icon_key' => 'complaints',
             ],
             $settingsItem,
         ];
@@ -248,29 +256,27 @@ class RoleMenu
             ];
         }
 
-        $dashboardUrl = route(self::dashboardRouteName($user));
-
         return [
             [
                 'key' => 'dashboard',
                 'label' => 'Dashboard',
-                'url' => $dashboardUrl,
+                'url' => route('admin.dashboard'),
                 'anchor' => null,
                 'icon_key' => 'dashboard',
             ],
             [
                 'key' => 'pesanan',
                 'label' => 'Pesanan',
-                'url' => $dashboardUrl.'#pesanan',
-                'anchor' => 'pesanan',
+                'url' => route('admin.orders'),
+                'anchor' => null,
                 'icon_key' => 'orders',
             ],
             [
-                'key' => 'saldo',
-                'label' => 'Saldo',
-                'url' => $dashboardUrl.'#saldo',
-                'anchor' => 'saldo',
-                'icon_key' => 'wallet',
+                'key' => 'keluhan',
+                'label' => 'Keluhan',
+                'url' => route('admin.complaints'),
+                'anchor' => null,
+                'icon_key' => 'complaints',
             ],
             [
                 'key' => 'settings',

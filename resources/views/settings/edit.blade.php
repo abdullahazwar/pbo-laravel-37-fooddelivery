@@ -3,7 +3,7 @@
 @section('title', 'Pengaturan — AntarRasa')
 
 @section('content')
-<div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+<div class="{{ $user->isAdmin() ? 'max-w-7xl' : 'max-w-5xl' }} mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
             <h1 class="text-2xl font-extrabold text-slate-900">Pengaturan</h1>
@@ -19,7 +19,7 @@
         </div>
     @endif
 
-    <div class="grid grid-cols-1 {{ $user->isAdmin() ? '' : 'lg:grid-cols-2' }} gap-6">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {{-- 1. Ganti Password --}}
         <section class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
             <div>
@@ -56,7 +56,53 @@
             </form>
         </section>
 
-        @if($user->isCustomer())
+        @if($user->isAdmin())
+            {{-- 2C. Pengaturan Tarif Ongkir, Komisi & Timer (Khusus Admin) --}}
+            <section class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+                <div>
+                    <h2 class="text-lg font-extrabold text-slate-900">⚙️ Pengaturan Tarif Ongkir, Komisi & Timer</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Atur tarif dasar ongkir, biaya layanan, komisi mitra, serta timeout dispatch.</p>
+                </div>
+                <form method="POST" action="{{ route('admin.settings.update') }}" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    @csrf
+                    <div>
+                        <label class="font-bold text-slate-600">Tarif Dasar Ongkir (Rp)</label>
+                        <input type="number" name="base_fee" value="{{ $adminSettings['base_fee'] }}" required class="w-full mt-1 rounded-xl border border-slate-300 px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="font-bold text-slate-600">Tarif Ongkir per Km (Rp)</label>
+                        <input type="number" name="per_km_fee" value="{{ $adminSettings['per_km_fee'] }}" required class="w-full mt-1 rounded-xl border border-slate-300 px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="font-bold text-slate-600">Radius Maksimal Layanan (Km)</label>
+                        <input type="number" step="0.5" name="max_radius_km" value="{{ $adminSettings['max_radius_km'] }}" required class="w-full mt-1 rounded-xl border border-slate-300 px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="font-bold text-slate-600">Biaya Layanan Platform (Rp)</label>
+                        <input type="number" name="service_fee" value="{{ $adminSettings['service_fee'] }}" required class="w-full mt-1 rounded-xl border border-slate-300 px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="font-bold text-slate-600">Komisi Platform dari Resto (%)</label>
+                        <input type="number" name="merchant_commission_percent" value="{{ $adminSettings['merchant_commission_percent'] }}" required class="w-full mt-1 rounded-xl border border-slate-300 px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="font-bold text-slate-600">Komisi Platform dari Kurir (%)</label>
+                        <input type="number" name="driver_commission_percent" value="{{ $adminSettings['driver_commission_percent'] }}" required class="w-full mt-1 rounded-xl border border-slate-300 px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="font-bold text-slate-600">Timeout Konfirmasi Resto (Detik)</label>
+                        <input type="number" name="merchant_accept_timeout_sec" value="{{ $adminSettings['merchant_accept_timeout_sec'] }}" required class="w-full mt-1 rounded-xl border border-slate-300 px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="font-bold text-slate-600">Timeout Tawaran Kurir (Detik)</label>
+                        <input type="number" name="driver_offer_timeout_sec" value="{{ $adminSettings['driver_offer_timeout_sec'] }}" required class="w-full mt-1 rounded-xl border border-slate-300 px-3 py-2">
+                    </div>
+                    <button type="submit" class="sm:col-span-2 py-2.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-extrabold transition">
+                        Simpan Pengaturan Platform
+                    </button>
+                </form>
+            </section>
+        @elseif($user->isCustomer())
             {{-- 2A. Metode Pembayaran Default (Khusus Pelanggan) --}}
             <section class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
                 <div>
@@ -148,6 +194,129 @@
             </section>
         @endif
     </div>
+
+    @if($user->isAdmin())
+        {{-- 2D. Manajemen & Verifikasi Mitra Restoran & Kurir (Khusus Admin) --}}
+        <div id="manajemen-mitra" class="scroll-mt-24 grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <section class="bg-white rounded-2xl border border-slate-200 p-6 space-y-3">
+                <div>
+                    <h2 class="text-base font-extrabold text-slate-900">Manajemen & Verifikasi Mitra Restoran</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Kelola persetujuan verifikasi dan status penangguhan mitra restoran.</p>
+                </div>
+                <div class="divide-y divide-slate-100">
+                    @forelse($restaurants as $resto)
+                        <div class="py-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+                            <div>
+                                <p class="font-bold text-slate-900">{{ $resto->name }}</p>
+                                <p class="text-xs text-slate-500">
+                                    {{ $resto->owner->name }} • Saldo: <strong>Rp {{ number_format($resto->owner->wallet?->balance ?? 0, 0, ',', '.') }}</strong>
+                                </p>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <form method="POST" action="{{ route('admin.restaurants.toggle-verify', $resto) }}">
+                                    @csrf
+                                    <button type="submit"
+                                            class="px-3 py-1 rounded-full text-xs font-bold {{ $resto->is_verified ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800' }}">
+                                        {{ $resto->is_verified ? 'Approved' : 'Pending Verify' }}
+                                    </button>
+                                </form>
+                                <form method="POST" action="{{ route('admin.restaurants.toggle-suspend', $resto) }}">
+                                    @csrf
+                                    <button type="submit"
+                                            class="px-3 py-1 rounded-full text-xs font-bold {{ $resto->owner->is_suspended ? 'bg-red-600 text-white' : 'border border-red-200 text-red-600 hover:bg-red-50' }}">
+                                        {{ $resto->owner->is_suspended ? 'Suspended (Aktifkan)' : 'Suspend' }}
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    @empty
+                        <p class="text-xs text-slate-500 py-3">Belum ada mitra restoran terdaftar.</p>
+                    @endforelse
+                </div>
+            </section>
+
+            <section class="bg-white rounded-2xl border border-slate-200 p-6 space-y-3">
+                <div>
+                    <h2 class="text-base font-extrabold text-slate-900">Manajemen & Verifikasi Mitra Kurir</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Kelola verifikasi akun, status online, dan penangguhan mitra kurir.</p>
+                </div>
+                <div class="divide-y divide-slate-100">
+                    @forelse($couriers as $courier)
+                        <div class="py-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+                            <div>
+                                <p class="font-bold text-slate-900">{{ $courier->name }} ({{ $courier->is_online ? '🟢 Online' : '⚫ Offline' }})</p>
+                                <p class="text-xs text-slate-500">
+                                    {{ $courier->email }} • Saldo: <strong>Rp {{ number_format($courier->wallet?->balance ?? 0, 0, ',', '.') }}</strong>
+                                </p>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <form method="POST" action="{{ route('admin.couriers.toggle-verify', $courier) }}">
+                                    @csrf
+                                    <button type="submit"
+                                            class="px-3 py-1 rounded-full text-xs font-bold {{ $courier->is_verified ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800' }}">
+                                        {{ $courier->is_verified ? 'Approved' : 'Pending Verify' }}
+                                    </button>
+                                </form>
+                                <form method="POST" action="{{ route('admin.couriers.toggle-suspend', $courier) }}">
+                                    @csrf
+                                    <button type="submit"
+                                            class="px-3 py-1 rounded-full text-xs font-bold {{ $courier->is_suspended ? 'bg-red-600 text-white' : 'border border-red-200 text-red-600 hover:bg-red-50' }}">
+                                        {{ $courier->is_suspended ? 'Suspended (Aktifkan)' : 'Suspend' }}
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    @empty
+                        <p class="text-xs text-slate-500 py-3">Belum ada mitra kurir terdaftar.</p>
+                    @endforelse
+                </div>
+            </section>
+        </div>
+
+        {{-- 2E. Manajemen Voucher & Promo (Khusus Admin) --}}
+        <section class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+            <h2 class="text-base font-extrabold text-slate-900">🎟️ Manajemen Voucher & Promo</h2>
+            <form method="POST" action="{{ route('admin.vouchers.store') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                @csrf
+                <input type="text" name="code" required placeholder="Kode (mis: GOFOOD50)" class="rounded-xl border border-slate-300 bg-white px-3 py-2 uppercase font-bold">
+                <input type="text" name="title" required placeholder="Judul Promo" class="rounded-xl border border-slate-300 bg-white px-3 py-2">
+                <select name="discount_type" class="rounded-xl border border-slate-300 bg-white px-3 py-2">
+                    <option value="fixed">Potongan Rupiah (Fixed)</option>
+                    <option value="percentage">Persentase (%)</option>
+                </select>
+                <input type="number" name="discount_value" required placeholder="Nilai (mis: 10000 / 20)" class="rounded-xl border border-slate-300 bg-white px-3 py-2">
+                <input type="number" name="min_order" value="25000" required placeholder="Min. Belanja" class="rounded-xl border border-slate-300 bg-white px-3 py-2">
+                <input type="number" name="max_discount" placeholder="Maks. Diskon (opsional)" class="rounded-xl border border-slate-300 bg-white px-3 py-2">
+                <input type="number" name="quota" value="100" required placeholder="Kuota" class="rounded-xl border border-slate-300 bg-white px-3 py-2">
+                <button type="submit" class="rounded-full bg-gofood-green hover:bg-gofood-green-dark text-white font-extrabold px-4 py-2">
+                    + Buat Voucher
+                </button>
+            </form>
+
+            <div class="divide-y divide-slate-100 max-h-56 overflow-y-auto text-xs">
+                @forelse($vouchers as $voucher)
+                    <div class="py-2.5 flex items-center justify-between gap-2">
+                        <div>
+                            <p class="font-extrabold text-slate-900">{{ $voucher->code }} — {{ $voucher->title }}</p>
+                            <p class="text-slate-500">
+                                {{ $voucher->discount_type === 'percentage' ? $voucher->discount_value.'%' : 'Rp '.number_format($voucher->discount_value, 0, ',', '.') }}
+                                • Min Rp {{ number_format($voucher->min_order, 0, ',', '.') }}
+                                • Terpakai {{ $voucher->used_count }}/{{ $voucher->quota }}
+                            </p>
+                        </div>
+                        <form method="POST" action="{{ route('admin.vouchers.toggle', $voucher) }}">
+                            @csrf
+                            <button type="submit" class="px-3 py-1 rounded-full font-bold {{ $voucher->is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600' }}">
+                                {{ $voucher->is_active ? 'Aktif' : 'Nonaktif' }}
+                            </button>
+                        </form>
+                    </div>
+                @empty
+                    <p class="text-slate-500 py-3">Belum ada voucher promo.</p>
+                @endforelse
+            </div>
+        </section>
+    @endif
 
     {{-- 3. Keluar dari Akun (Logout untuk Semua Role dengan Konfirmasi) --}}
     <section x-data="{ logoutModalOpen: false }"

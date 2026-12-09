@@ -3,6 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Payment;
+use App\Models\Restaurant;
+use App\Models\User;
+use App\Models\Voucher;
+use App\Services\PlatformConfigService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -11,15 +15,37 @@ use Illuminate\View\View;
 
 class SettingController extends Controller
 {
+    public function __construct(
+        private readonly PlatformConfigService $configService,
+    ) {}
+
     public function edit(Request $request): View
     {
         $user = $request->user();
 
-        return view('settings.edit', [
+        $viewData = [
             'user' => $user,
             'paymentMethods' => Payment::METHODS,
             'currentDefault' => $user->default_payment_method ?? 'antarpay',
-        ]);
+        ];
+
+        if ($user->isAdmin()) {
+            $viewData['adminSettings'] = [
+                'base_fee' => $this->configService->getBaseFee(),
+                'per_km_fee' => $this->configService->getPerKmFee(),
+                'max_radius_km' => $this->configService->getMaxRadiusKm(),
+                'service_fee' => $this->configService->getServiceFee(),
+                'merchant_commission_percent' => $this->configService->getMerchantCommissionPercent(),
+                'driver_commission_percent' => $this->configService->getDriverCommissionPercent(),
+                'merchant_accept_timeout_sec' => $this->configService->getMerchantAcceptTimeoutSec(),
+                'driver_offer_timeout_sec' => $this->configService->getDriverOfferTimeoutSec(),
+            ];
+            $viewData['vouchers'] = Voucher::latest()->get();
+            $viewData['restaurants'] = Restaurant::with('owner.wallet')->latest()->get();
+            $viewData['couriers'] = User::with('wallet')->where('role', User::ROLE_COURIER)->latest()->get();
+        }
+
+        return view('settings.edit', $viewData);
     }
 
     public function updatePassword(Request $request): RedirectResponse

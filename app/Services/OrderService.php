@@ -972,6 +972,128 @@ class OrderService
         });
     }
 
+    public function adminConfirmEscrow(
+        Order $order,
+        User $admin,
+        string $decision,
+        string $adminNote
+    ): Order {
+        if (! $admin->isAdmin()) {
+            throw new OrderException('Hanya Admin yang dapat mengonfirmasi dana Escrow tertahan.');
+        }
+
+        if (! in_array($decision, ['release', 'refund'], true)) {
+            throw new InvalidArgumentException("Keputusan konfirmasi dana tertahan tidak valid: {$decision}");
+        }
+
+        return DB::transaction(function () use ($order, $admin, $decision, $adminNote): Order {
+            $lockedOrder = Order::whereKey($order->id)
+                ->lockForUpdate()
+                ->with(['payment', 'items'])
+                ->firstOrFail();
+
+            if ($lockedOrder->escrow_status !== Order::ESCROW_HELD) {
+                throw new OrderException('Pesanan ini tidak memiliki dana Escrow yang sedang tertahan.');
+            }
+
+            $openDispute = Dispute::where('order_id', $lockedOrder->id)
+                ->where('status', Dispute::STATUS_OPEN)
+                ->lockForUpdate()
+                ->first();
+
+            if ($decision === 'release') {
+                if (! OrderStateMachine::canTransition($lockedOrder->status, Order::STATUS_COMPLETED)) {
+                    throw new OrderException(
+                        "Dana Escrow hanya dapat dicairkan jika pesanan sudah tiba di pelanggan atau dalam sengketa (status saat ini: {$lockedOrder->statusLabel()})."
+                    );
+                }
+
+                $this->transitionOrder(
+                    $lockedOrder,
+                    Order::STATUS_COMPLETED,
+                    User::ROLE_ADMIN,
+                    $admin->id,
+                    "Konfirmasi pencairan dana Escrow tertahan oleh Admin: {$adminNote}",
+                    ['delivered_at' => $lockedOrder->delivered_at ?? now()]
+                );
+
+                if ($lockedOrder->payment && $lockedOrder->payment->status !== Payment::STATUS_PAID) {
+                    $lockedOrder->payment->update([
+                        'status' => Payment::STATUS_PAID,
+                        'paid_at' => now(),
+                    ]);
+                }
+
+                $this->walletService->settleCompletedOrder($lockedOrder);
+
+                if ($openDispute) {
+                    $openDispute->update([
+                        'status' => Dispute::STATUS_RESOLVED_RELEASE,
+                        'admin_id' => $admin->id,
+                        'admin_note' => $adminNote,
+                        'resolved_at' => now(),
+                    ]);
+                }
+
+                return $lockedOrder->fresh(['payment', 'statusLogs', 'disputes']);
+            }
+
+            if ($lockedOrder->status === Order::STATUS_DISPUTED) {
+                $this->transitionOrder(
+                    $lockedOrder,
+                    Order::STATUS_REFUNDED,
+                    User::ROLE_ADMIN,
+                    $admin->id,
+                    "Konfirmasi refund dana Escrow tertahan oleh Admin: {$adminNote}",
+                    ['reject_reason' => "[Refund Escrow Admin] {$adminNote}"]
+                );
+
+                $this->walletService->refundOrderToCustomer($lockedOrder, $adminNote, $admin->id);
+
+                if ($openDispute) {
+                    $openDispute->update([
+                        'status' => Dispute::STATUS_RESOLVED_REFUND,
+                        'admin_id' => $admin->id,
+                        'admin_note' => $adminNote,
+                        'resolved_at' => now(),
+                    ]);
+                }
+
+                return $lockedOrder->fresh(['payment', 'statusLogs', 'disputes']);
+            }
+
+            $wasBeforePickup = in_array($lockedOrder->status, [
+                Order::STATUS_PENDING_PAYMENT,
+                Order::STATUS_PAID,
+                Order::STATUS_WAITING_MERCHANT,
+                Order::STATUS_PREPARING,
+                Order::STATUS_SEARCHING_DRIVER,
+            ], true);
+
+            $this->transitionOrder(
+                $lockedOrder,
+                Order::STATUS_CANCELLED_BY_SYSTEM,
+                User::ROLE_ADMIN,
+                $admin->id,
+                "Konfirmasi refund dana Escrow tertahan oleh Admin: {$adminNote}",
+                [
+                    'reject_reason' => "[Refund Escrow Admin] {$adminNote}",
+                    'merchant_deadline_at' => null,
+                    'offered_courier_id' => null,
+                    'offer_expires_at' => null,
+                ]
+            );
+
+            if ($wasBeforePickup) {
+                $this->restoreStockAndVoucher($lockedOrder);
+            }
+
+            $this->walletService->refundOrderToCustomer($lockedOrder, $adminNote, $admin->id);
+
+            return $lockedOrder->fresh(['payment', 'statusLogs', 'disputes']);
+        });
+    }
+
     public function submitReview(Order $order, User $customer, array $data): OrderReview
     {
         return DB::transaction(function () use ($order, $customer, $data): OrderReview {
