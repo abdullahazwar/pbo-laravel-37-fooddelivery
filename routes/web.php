@@ -34,6 +34,7 @@ Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1')->name('login.post');
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
+    Route::get('/daftar-mitra', [AuthController::class, 'showPartnerRegister'])->name('partner.register');
     Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,1')->name('register.post');
 });
 

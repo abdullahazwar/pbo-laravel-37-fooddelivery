@@ -54,14 +54,28 @@ class AuthController extends Controller
     {
         $requestedRole = $request->query('role');
         if ($requestedRole === User::ROLE_COURIER) {
-            return redirect()->to(route('blog.index', ['daftar' => 'kurir']).'#gabung-mitra');
+            return redirect()->route('partner.register', ['role' => User::ROLE_COURIER]);
         }
         if ($requestedRole === User::ROLE_MERCHANT) {
-            return redirect()->to(route('blog.index', ['daftar' => 'mitra']).'#gabung-mitra');
+            return redirect()->route('partner.register', ['role' => User::ROLE_MERCHANT]);
         }
 
         return view('auth.register', [
             'defaultRole' => User::ROLE_CUSTOMER,
+            'categories' => Restaurant::CATEGORIES,
+        ]);
+    }
+
+    public function showPartnerRegister(Request $request): View
+    {
+        $requested = $request->query('role') ?? $request->query('daftar');
+        $defaultRole = match ($requested) {
+            User::ROLE_MERCHANT, 'mitra' => User::ROLE_MERCHANT,
+            default => User::ROLE_COURIER,
+        };
+
+        return view('auth.partner-register', [
+            'defaultRole' => $defaultRole,
             'categories' => Restaurant::CATEGORIES,
         ]);
     }

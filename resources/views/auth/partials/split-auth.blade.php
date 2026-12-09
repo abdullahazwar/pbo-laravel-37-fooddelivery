@@ -1,6 +1,7 @@
 @php
     $initialMode = $initialMode ?? 'login';
-    $defaultRole = $defaultRole ?? 'customer';
+    $registerType = $registerType ?? 'customer';
+    $defaultRole = $defaultRole ?? ($registerType === 'partner' ? 'courier' : 'customer');
     $categories = $categories ?? \App\Models\Restaurant::CATEGORIES;
 @endphp
 
@@ -8,35 +9,61 @@
      :class="{ 'is-register': mode === 'register', 'is-login': mode === 'login' }"
      x-data="{
          mode: @js($initialMode),
+         registerType: @js($registerType),
          email: @js(old('email', '')),
          password: '',
          showLoginPassword: false,
          forgotHint: false,
-         role: @js(old('role', $defaultRole)),
+         role: @js(old('role', $defaultRole === 'customer' ? 'courier' : $defaultRole)),
          showRegPassword: false,
          showRegPasswordConfirm: false,
          loginUrl: @js(route('login')),
          registerUrl: @js(route('register')),
-         switchMode(target, event = null) {
+         partnerRegisterUrl: @js(route('partner.register', ['role' => 'courier'])),
+         switchMode(target, event = null, targetRegisterType = null) {
              if (event) {
                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
                  event.preventDefault();
              }
-             if (this.mode === target) return;
+             if (targetRegisterType) {
+                 this.registerType = targetRegisterType;
+                 if (targetRegisterType === 'partner' && !['courier', 'merchant'].includes(this.role)) {
+                     this.role = 'courier';
+                 }
+             }
+             if (this.mode === target && !targetRegisterType) return;
              this.mode = target;
              this.forgotHint = false;
-             const nextUrl = target === 'register' ? this.registerUrl : this.loginUrl;
-             const nextTitle = target === 'register' ? 'Daftar Akun — AntarRasa' : 'Masuk — AntarRasa';
+             const nextUrl = target === 'register'
+                 ? (this.registerType === 'partner' ? this.partnerRegisterUrl : this.registerUrl)
+                 : this.loginUrl;
+             const nextTitle = target === 'register'
+                 ? (this.registerType === 'partner' ? 'Daftar Mitra Kurir & Restoran — AntarRasa' : 'Daftar Akun — AntarRasa')
+                 : 'Masuk — AntarRasa';
              document.title = nextTitle;
-             if (window.location.pathname !== new URL(nextUrl, window.location.origin).pathname) {
-                 history.pushState({ authMode: target }, '', nextUrl);
+             const currentFull = window.location.pathname + window.location.search;
+             const nextParsed = new URL(nextUrl, window.location.origin);
+             const nextFull = nextParsed.pathname + nextParsed.search;
+             if (currentFull !== nextFull) {
+                 history.pushState({ authMode: target, registerType: this.registerType }, '', nextUrl);
              }
          },
          syncFromUrl() {
              const path = window.location.pathname;
              const regPath = new URL(this.registerUrl, window.location.origin).pathname;
-             this.mode = path === regPath ? 'register' : 'login';
-             document.title = this.mode === 'register' ? 'Daftar Akun — AntarRasa' : 'Masuk — AntarRasa';
+             const partnerPath = new URL(this.partnerRegisterUrl, window.location.origin).pathname;
+             if (path === partnerPath) {
+                 this.mode = 'register';
+                 this.registerType = 'partner';
+                 document.title = 'Daftar Mitra Kurir & Restoran — AntarRasa';
+             } else if (path === regPath) {
+                 this.mode = 'register';
+                 this.registerType = 'customer';
+                 document.title = 'Daftar Akun — AntarRasa';
+             } else {
+                 this.mode = 'login';
+                 document.title = 'Masuk — AntarRasa';
+             }
          }
      }"
      @popstate.window="syncFromUrl()">
@@ -204,11 +231,22 @@
                                 class="w-52 py-3 rounded-full bg-[#101820] hover:bg-gofood-green-dark active:scale-[0.99] text-white font-extrabold text-xs tracking-[0.16em] uppercase shadow-[0_6px_16px_rgba(16,24,32,0.2)] transition cursor-pointer">
                             MASUK
                         </button>
-                        <a href="{{ route('register') }}"
-                           @click="switchMode('register', $event)"
-                           class="text-xs font-bold text-gofood-green hover:text-gofood-green-dark hover:underline underline-offset-2 transition">
-                            Belum punya akun? Buat Akun
-                        </a>
+                        <div class="text-center space-y-1.5">
+                            <p class="text-[11px] font-medium text-gofood-muted">Belum punya akun?</p>
+                            <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs font-bold">
+                                <a href="{{ route('register') }}"
+                                   @click="switchMode('register', $event, 'customer')"
+                                   class="text-gofood-green hover:text-gofood-green-dark hover:underline underline-offset-2 transition">
+                                    Daftar Pelanggan
+                                </a>
+                                <span class="text-[#DCDCDC]"></span>
+                                <a href="{{ route('partner.register', ['role' => 'courier']) }}"
+                                   @click="switchMode('register', $event, 'partner')"
+                                   class="text-gofood-green hover:text-gofood-green-dark hover:underline underline-offset-2 transition">
+                                    Daftar Kurir / Mitra
+                                </a>
+                            </div>
+                        </div>
                     </div>
                 </form>
             </div>
@@ -242,7 +280,7 @@
                     </div>
                 @endif
 
-                <form method="POST" action="{{ route('register.post') }}" class="space-y-3.5">
+                <form x-show="registerType === 'customer'" method="POST" action="{{ route('register.post') }}" class="space-y-3.5">
                     @csrf
                     <input type="hidden" name="role" value="customer">
 
@@ -351,9 +389,196 @@
                            class="text-xs font-bold text-gofood-green hover:text-gofood-green-dark hover:underline underline-offset-2 transition">
                             Sudah punya akun? Masuk di sini
                         </a>
-                        <a href="{{ route('blog.index') }}#gabung-mitra"
+                        <a href="{{ route('partner.register', ['role' => 'courier']) }}"
+                           @click="switchMode('register', $event, 'partner')"
                            class="text-xs font-bold text-gofood-green hover:text-gofood-green-dark hover:underline underline-offset-2 transition">
                             Daftar Kurir / Mitra
+                        </a>
+                    </div>
+                </form>
+
+                {{-- PARTNER REGISTER FORM (Mitra Kurir / Mitra Restoran) --}}
+                <form x-show="registerType === 'partner'" x-cloak method="POST" action="{{ route('register.post') }}" class="space-y-3.5">
+                    @csrf
+                    <input type="hidden" name="role" :value="role">
+
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-gofood-muted text-center mb-2">Daftar Mitra Sebagai</p>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" @click="role = 'courier'"
+                                    :class="role === 'courier' ? 'bg-[#101820] text-white border-[#101820] shadow-xs' : 'bg-white text-gofood-ink border-[#E2E2E2] hover:border-gofood-green'"
+                                    class="py-2 rounded-full border text-xs font-bold transition cursor-pointer">
+                                Mitra Kurir
+                            </button>
+                            <button type="button" @click="role = 'merchant'"
+                                    :class="role === 'merchant' ? 'bg-[#101820] text-white border-[#101820] shadow-xs' : 'bg-white text-gofood-ink border-[#E2E2E2] hover:border-gofood-green'"
+                                    class="py-2 rounded-full border text-xs font-bold transition cursor-pointer">
+                                Mitra Restoran
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="relative flex items-center h-11 rounded-full bg-gofood-green hover:bg-[#007B0C] focus-within:bg-gofood-green-dark focus-within:ring-4 focus-within:ring-gofood-green/20 shadow-sm transition px-4">
+                            <label for="partner-register-name" class="sr-only">Nama Lengkap</label>
+                            <input type="text"
+                                   id="partner-register-name"
+                                   name="name"
+                                   value="{{ old('name') }}"
+                                   placeholder="Nama Lengkap"
+                                   autocomplete="name"
+                                   required
+                                   class="w-full bg-transparent text-sm font-semibold text-white placeholder:text-white/85 focus:outline-none pr-2">
+                            <svg class="w-4 h-4 text-white shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M12 12a4.5 4.5 0 100-9 4.5 4.5 0 000 9zm0 2c-4.42 0-8 2.24-8 5v1.5a.5.5 0 00.5.5h15a.5.5 0 00.5-.5V19c0-2.76-3.58-5-8-5z"/>
+                            </svg>
+                        </div>
+
+                        <div class="relative flex items-center h-11 rounded-full bg-gofood-green hover:bg-[#007B0C] focus-within:bg-gofood-green-dark focus-within:ring-4 focus-within:ring-gofood-green/20 shadow-sm transition px-4">
+                            <label for="partner-register-phone" class="sr-only">Nomor HP / WhatsApp</label>
+                            <input type="tel"
+                                   id="partner-register-phone"
+                                   name="phone"
+                                   value="{{ old('phone') }}"
+                                   placeholder="No. HP (0812...)"
+                                   autocomplete="tel"
+                                   required
+                                   class="w-full bg-transparent text-sm font-semibold text-white placeholder:text-white/85 focus:outline-none pr-2">
+                            <svg class="w-4 h-4 text-white shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102A1.125 1.125 0 005.872 2.25H4.5A2.25 2.25 0 002.25 4.5v2.25z"/>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <div class="relative flex items-center h-11 rounded-full bg-gofood-green hover:bg-[#007B0C] focus-within:bg-gofood-green-dark focus-within:ring-4 focus-within:ring-gofood-green/20 shadow-sm transition px-5">
+                        <label for="partner-register-email" class="sr-only">Email</label>
+                        <input type="email"
+                               id="partner-register-email"
+                               name="email"
+                               value="{{ old('email') }}"
+                               placeholder="Email"
+                               autocomplete="username"
+                               spellcheck="false"
+                               required
+                               class="w-full bg-transparent text-sm font-semibold text-white placeholder:text-white/85 focus:outline-none pr-3">
+                        <svg class="w-4 h-4 text-white shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75"/>
+                        </svg>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="relative flex items-center h-11 rounded-full bg-gofood-green hover:bg-[#007B0C] focus-within:bg-gofood-green-dark focus-within:ring-4 focus-within:ring-gofood-green/20 shadow-sm transition px-4">
+                            <label for="partner-register-password" class="sr-only">Kata Sandi</label>
+                            <input :type="showRegPassword ? 'text' : 'password'"
+                                   id="partner-register-password"
+                                   name="password"
+                                   placeholder="Kata Sandi"
+                                   autocomplete="new-password"
+                                   required
+                                   minlength="8"
+                                   class="w-full bg-transparent text-sm font-semibold text-white placeholder:text-white/85 focus:outline-none pr-2">
+                            <button type="button"
+                                    @click="showRegPassword = !showRegPassword"
+                                    :aria-label="showRegPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'"
+                                    class="text-white/95 hover:text-white shrink-0 focus:outline-none cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3.75 3.75 0 11-5.303 5.303L4.5 16.5V19.5h3l1.5-1.5v-1.5h1.5l1.947-1.947a3.75 3.75 0 013.303-9.303z"/>
+                                    <circle cx="15.5" cy="8.5" r="1" fill="currentColor"/>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <div class="relative flex items-center h-11 rounded-full bg-gofood-green hover:bg-[#007B0C] focus-within:bg-gofood-green-dark focus-within:ring-4 focus-within:ring-gofood-green/20 shadow-sm transition px-4">
+                            <label for="partner-register-password-confirmation" class="sr-only">Konfirmasi Sandi</label>
+                            <input :type="showRegPasswordConfirm ? 'text' : 'password'"
+                                   id="partner-register-password-confirmation"
+                                   name="password_confirmation"
+                                   placeholder="Ulangi Sandi"
+                                   autocomplete="new-password"
+                                   required
+                                   minlength="8"
+                                   class="w-full bg-transparent text-sm font-semibold text-white placeholder:text-white/85 focus:outline-none pr-2">
+                            <button type="button"
+                                    @click="showRegPasswordConfirm = !showRegPasswordConfirm"
+                                    :aria-label="showRegPasswordConfirm ? 'Sembunyikan konfirmasi sandi' : 'Lihat konfirmasi sandi'"
+                                    class="text-white/95 hover:text-white shrink-0 focus:outline-none cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div x-show="role === 'courier'"
+                         x-transition:enter="transition ease-out duration-250"
+                         x-transition:enter-start="opacity-0 -translate-y-1"
+                         x-transition:enter-end="opacity-100 translate-y-0"
+                         x-cloak
+                         class="p-3.5 rounded-2xl bg-[#E8F5E9] border border-[#B9E4C9] space-y-2">
+                        <label for="partner-register-vehicle-plate" class="block text-xs font-bold text-gofood-green-dark">Plat Kendaraan Kurir</label>
+                        <input type="text"
+                               id="partner-register-vehicle-plate"
+                               name="vehicle_plate"
+                               value="{{ old('vehicle_plate') }}"
+                               placeholder="Contoh: BE 1234 AR"
+                               class="w-full rounded-xl border border-[#B9E4C9] bg-white px-3.5 py-2 text-sm text-gofood-ink focus:border-gofood-green focus:outline-none">
+                    </div>
+
+                    <div x-show="role === 'merchant'"
+                         x-transition:enter="transition ease-out duration-250"
+                         x-transition:enter-start="opacity-0 -translate-y-1"
+                         x-transition:enter-end="opacity-100 translate-y-0"
+                         x-cloak
+                         class="p-3.5 rounded-2xl bg-[#E8F5E9] border border-[#B9E4C9] space-y-2.5">
+                        <p class="text-xs font-extrabold text-gofood-green-dark">Data Restoran</p>
+                        <div>
+                            <label for="partner-register-restaurant-name" class="block text-[11px] font-semibold text-gofood-ink mb-1">Nama Restoran</label>
+                            <input type="text"
+                                   id="partner-register-restaurant-name"
+                                   name="restaurant_name"
+                                   value="{{ old('restaurant_name') }}"
+                                   :required="registerType === 'partner' && role === 'merchant'"
+                                   placeholder="Nama Rumah Makan / Resto"
+                                   class="w-full rounded-xl border border-[#B9E4C9] bg-white px-3.5 py-2 text-sm text-gofood-ink focus:border-gofood-green focus:outline-none">
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <label for="partner-register-restaurant-category" class="block text-[11px] font-semibold text-gofood-ink mb-1">Kategori Masakan</label>
+                                <select id="partner-register-restaurant-category"
+                                        name="restaurant_category"
+                                        class="w-full rounded-xl border border-[#B9E4C9] bg-white px-3 py-2 text-sm text-gofood-ink focus:border-gofood-green focus:outline-none">
+                                    @foreach($categories as $cat)
+                                        <option value="{{ $cat }}" @selected(old('restaurant_category') === $cat)>{{ $cat }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div>
+                                <label for="partner-register-restaurant-address" class="block text-[11px] font-semibold text-gofood-ink mb-1">Alamat Restoran</label>
+                                <input type="text"
+                                       id="partner-register-restaurant-address"
+                                       name="restaurant_address"
+                                       value="{{ old('restaurant_address') }}"
+                                       :required="registerType === 'partner' && role === 'merchant'"
+                                       placeholder="Jl. Ahmad Yani..."
+                                       class="w-full rounded-xl border border-[#B9E4C9] bg-white px-3.5 py-2 text-sm text-gofood-ink focus:border-gofood-green focus:outline-none">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="pt-2 flex flex-col items-center gap-3">
+                        <button type="submit"
+                                class="w-56 py-3 rounded-full bg-[#101820] hover:bg-gofood-green-dark active:scale-[0.99] text-white font-extrabold text-xs tracking-[0.16em] uppercase shadow-[0_6px_16px_rgba(16,24,32,0.2)] transition cursor-pointer">
+                            CREATE ACCOUNT
+                        </button>
+                        <a href="{{ route('login') }}"
+                           @click="switchMode('login', $event)"
+                           class="text-xs font-bold text-gofood-green hover:text-gofood-green-dark hover:underline underline-offset-2 transition">
+                            Sudah punya akun? Masuk di sini
+                        </a>
+                        <a href="{{ route('register') }}"
+                           @click="switchMode('register', $event, 'customer')"
+                           class="text-xs font-bold text-gofood-green hover:text-gofood-green-dark hover:underline underline-offset-2 transition">
+                            Daftar Pelanggan
                         </a>
                     </div>
                 </form>

@@ -1168,18 +1168,31 @@ class FoodDeliveryTest extends TestCase
             ->assertSee('Gabung Mitra')
             ->assertSee('Perusahaan')
             ->assertDontSee('>Masuk</a>', false)
-            ->assertSee('Pendaftaran Mitra Kurir &amp; Mitra Restoran', false)
-            ->assertSee('Cara pesan makanan di AntarRasa')
-            ->assertSee('Kirim Pendaftaran Mitra Kurir');
+            ->assertSee('Gabung jadi Mitra Kurir AntarRasa')
+            ->assertSee('Daftarkan Restoran Anda')
+            ->assertSee(route('partner.register', ['role' => 'courier']), false)
+            ->assertSee(route('partner.register', ['role' => 'merchant']), false)
+            ->assertDontSee('id="form-pendaftaran-mitra"', false);
+
+        $this->get('/register')
+            ->assertOk()
+            ->assertSee(route('partner.register', ['role' => 'courier']), false);
+
+        $this->get('/daftar-mitra')
+            ->assertOk()
+            ->assertSee('Create Account')
+            ->assertSee('Daftar Mitra Sebagai')
+            ->assertSee('Mitra Kurir')
+            ->assertSee('Mitra Restoran');
 
         $this->get('/register?role=courier')
-            ->assertRedirect(route('blog.index', ['daftar' => 'kurir']).'#gabung-mitra');
+            ->assertRedirect(route('partner.register', ['role' => 'courier']));
 
         $this->get('/register?role=merchant')
-            ->assertRedirect(route('blog.index', ['daftar' => 'mitra']).'#gabung-mitra');
+            ->assertRedirect(route('partner.register', ['role' => 'merchant']));
 
-        // Register a new courier via the form submitted from /blog
-        $this->from('/blog')
+        // Register a new courier via the dedicated /daftar-mitra page
+        $this->from('/daftar-mitra?role=courier')
             ->post('/register', [
                 'role' => 'courier',
                 'name' => 'Kurir Blog Baru',
@@ -1199,8 +1212,8 @@ class FoodDeliveryTest extends TestCase
 
         auth()->logout();
 
-        // Register a new merchant via the form submitted from /blog
-        $this->from('/blog?daftar=mitra')
+        // Register a new merchant via the dedicated /daftar-mitra page
+        $this->from('/daftar-mitra?role=merchant')
             ->post('/register', [
                 'role' => 'merchant',
                 'name' => 'Owner Resto Blog',
