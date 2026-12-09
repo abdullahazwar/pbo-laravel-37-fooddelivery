@@ -9,7 +9,8 @@
         canOrder: @js(auth()->check() && auth()->user()->isCustomer()),
         activeOrderId: @js($activeOrder?->id),
         activeOrderStatusUrl: @js($activeOrder ? route('orders.status', $activeOrder) : null),
-        initialActiveStatus: @js($activeOrder?->statusLabel())
+        initialActiveStatus: @js($activeOrder?->statusLabel()),
+        initialRecommendedMenus: @js($recommendedMenus)
      })"
      x-init="init()"
      @location-updated.window="onLocationUpdated($event.detail)">
@@ -137,7 +138,17 @@
             </div>
 
             <div x-ref="presetTrack"
-                 class="flex lg:grid lg:grid-cols-6 gap-3 overflow-x-auto no-scrollbar touch-pan-x overscroll-x-contain p-1.5 -m-1.5">
+                 class="flex lg:grid lg:grid-cols-7 gap-3 overflow-x-auto no-scrollbar touch-pan-x overscroll-x-contain p-1.5 -m-1.5">
+                <button type="button" @click="applyPreset('all')"
+                        :class="activePreset === 'all' ? 'ring-2 ring-gofood-green bg-[#F2FBF3]' : 'bg-white hover:shadow-md'"
+                        class="w-36 sm:w-40 lg:w-auto shrink-0 snap-start rounded-2xl border border-[#EAEAEA] p-4 text-left transition flex flex-col justify-between gap-3 cursor-pointer">
+                    <span class="w-11 h-11 rounded-2xl bg-[#E8F5E9] text-2xl flex items-center justify-center">🍽️</span>
+                    <div>
+                        <p class="font-extrabold text-sm text-gofood-ink">Semua Menu</p>
+                        <p class="text-[11px] text-gofood-muted mt-0.5">Semua resto &amp; menu</p>
+                    </div>
+                </button>
+
                 <button type="button" @click="applyPreset('nearest')"
                         :class="activePreset === 'nearest' ? 'ring-2 ring-gofood-green bg-[#F2FBF3]' : 'bg-white hover:shadow-md'"
                         class="w-36 sm:w-40 lg:w-auto shrink-0 snap-start rounded-2xl border border-[#EAEAEA] p-4 text-left transition flex flex-col justify-between gap-3">
@@ -243,76 +254,78 @@
                         </div>
                         <span :class="category === @js($cat) ? 'text-gofood-green font-extrabold' : 'text-gofood-ink font-semibold'"
                               class="text-xs text-center leading-snug">
-                            {{ $cat }}
+                            {{ $cat === 'Semua' ? 'Semua Menu' : $cat }}
                         </span>
                     </button>
                 @endforeach
             </div>
         </section>
 
-        {{-- 4.5 Menu Terbaru dari Mitra (Langsung Tampil di Beranda Pelanggan) --}}
-        @if(isset($latestMenus) && $latestMenus->isNotEmpty())
-            <section class="space-y-4" x-data="{ scrollLatest(dir) { $refs.latestTrack.scrollBy({ left: dir * 320, behavior: 'smooth' }); } }">
-                <div class="flex items-end justify-between gap-3">
-                    <div>
-                        <h2 class="text-xl sm:text-2xl font-extrabold text-gofood-ink">Menu terbaru dari mitra</h2>
-                        <p class="text-xs sm:text-sm text-gofood-muted mt-0.5">Menu yang baru ditambahkan mitra restoran langsung tampil di sini</p>
+        {{-- 4.5 Rekomendasi Menu untuk Kamu (Otomatis Update saat Ada Mitra/Menu Baru) --}}
+        <section x-show="recommendedMenus.length > 0"
+                 x-cloak
+                 class="space-y-4"
+                 x-data="{ scrollRecommended(dir) { $refs.recommendedTrack.scrollBy({ left: dir * 320, behavior: 'smooth' }); } }">
+            <div class="flex items-end justify-between gap-3">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h2 class="text-xl sm:text-2xl font-extrabold text-gofood-ink">Rekomendasi menu untuk kamu</h2>
                     </div>
-                    <div class="flex items-center gap-1.5 shrink-0">
-                        <button type="button" @click="scrollLatest(-1)" aria-label="Gulir menu terbaru ke kiri"
-                                class="w-8 h-8 rounded-full border border-[#E8E8E8] bg-white hover:border-gofood-green text-gofood-ink flex items-center justify-center transition">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
-                        </button>
-                        <button type="button" @click="scrollLatest(1)" aria-label="Gulir menu terbaru ke kanan"
-                                class="w-8 h-8 rounded-full border border-[#E8E8E8] bg-white hover:border-gofood-green text-gofood-ink flex items-center justify-center transition">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
-                        </button>
-                    </div>
+                    <p class="text-xs sm:text-sm text-gofood-muted mt-0.5">Otomatis diperbarui saat ada mitra baru atau menu terbaru</p>
                 </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" @click="scrollRecommended(-1)" aria-label="Gulir rekomendasi menu ke kiri"
+                            class="w-8 h-8 rounded-full border border-[#E8E8E8] bg-white hover:border-gofood-green text-gofood-ink flex items-center justify-center transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                    </button>
+                    <button type="button" @click="scrollRecommended(1)" aria-label="Gulir rekomendasi menu ke kanan"
+                            class="w-8 h-8 rounded-full border border-[#E8E8E8] bg-white hover:border-gofood-green text-gofood-ink flex items-center justify-center transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                    </button>
+                </div>
+            </div>
 
-                <div x-ref="latestTrack" class="flex gap-4 overflow-x-auto no-scrollbar touch-pan-x overscroll-x-contain px-1.5 py-2 -mx-1.5">
-                    @foreach($latestMenus as $menu)
-                        <div class="w-72 sm:w-80 shrink-0 snap-start bg-white rounded-2xl border border-[#EAEAEA] hover:border-[#D0D0D0] hover:shadow-md transition p-3.5 flex flex-col justify-between gap-3">
-                            <div class="flex gap-3">
-                                <a href="{{ route('restaurants.show', $menu->restaurant->slug) }}" class="shrink-0">
-                                    <img src="{{ $menu->image ?: ($menu->restaurant->cover_image ?: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=400&q=80') }}"
-                                         alt="{{ $menu->name }}"
-                                         class="w-20 h-20 rounded-xl object-cover bg-[#F7F7F7]">
-                                </a>
-                                <div class="min-w-0 flex-1">
-                                    <a href="{{ route('restaurants.show', $menu->restaurant->slug) }}"
-                                       class="font-extrabold text-sm text-gofood-ink hover:text-gofood-green line-clamp-1">
-                                        {{ $menu->name }}
-                                    </a>
-                                    <a href="{{ route('restaurants.show', $menu->restaurant->slug) }}"
-                                       class="block text-[11px] font-semibold text-gofood-muted hover:text-gofood-green truncate mt-0.5">
-                                        {{ $menu->restaurant->name }}
-                                    </a>
-                                    @if($menu->description)
-                                        <p class="text-[11px] text-gofood-muted line-clamp-2 mt-1">{{ $menu->description }}</p>
-                                    @endif
-                                </div>
-                            </div>
-
-                            <div class="flex items-center justify-between pt-2.5 border-t border-[#F2F2F2]">
-                                <span class="font-extrabold text-sm text-gofood-ink">Rp {{ number_format($menu->price, 0, ',', '.') }}</span>
-                                @if($menu->restaurant->is_open)
-                                    @if(auth()->check() && auth()->user()->isCustomer())
-                                        <button type="button"
-                                                @click="quickAddToCart({{ $menu->id }})"
-                                                class="px-4 py-1.5 rounded-full border-2 border-gofood-green text-gofood-green hover:bg-gofood-green hover:text-white text-xs font-extrabold transition">
-                                            Tambah
-                                        </button>
-                                    @endif
-                                @else
-                                    <span class="text-[11px] font-bold text-gofood-red">Resto Tutup</span>
-                                @endif
+            <div x-ref="recommendedTrack" class="flex gap-4 overflow-x-auto no-scrollbar touch-pan-x overscroll-x-contain px-1.5 py-2 -mx-1.5">
+                <template x-for="menu in recommendedMenus" :key="`rec-${menu.id}`">
+                    <div class="w-72 sm:w-80 shrink-0 snap-start bg-white rounded-2xl border border-[#EAEAEA] hover:border-[#D0D0D0] hover:shadow-md transition p-3.5 flex flex-col justify-between gap-3">
+                        <div class="flex gap-3">
+                            <a :href="menu.restaurant_url" class="shrink-0 relative">
+                                <img :src="menu.image"
+                                     :alt="menu.name"
+                                     class="w-20 h-20 rounded-xl object-cover bg-[#F7F7F7]">
+                                <span x-show="menu.is_new"
+                                      class="absolute -top-1.5 -left-1.5 px-2 py-0.5 rounded-full bg-gofood-red text-white text-[9px] font-extrabold shadow-xs">
+                                    Baru
+                                </span>
+                            </a>
+                            <div class="min-w-0 flex-1">
+                                <a :href="menu.restaurant_url"
+                                   class="font-extrabold text-sm text-gofood-ink hover:text-gofood-green line-clamp-1"
+                                   x-text="menu.name"></a>
+                                <a :href="menu.restaurant_url"
+                                   class="block text-[11px] font-semibold text-gofood-muted hover:text-gofood-green truncate mt-0.5"
+                                   x-text="`${menu.restaurant_name} • ${menu.category}`"></a>
+                                <p x-show="menu.description" class="text-[11px] text-gofood-muted line-clamp-2 mt-1" x-text="menu.description"></p>
                             </div>
                         </div>
-                    @endforeach
-                </div>
-            </section>
-        @endif
+
+                        <div class="flex items-center justify-between pt-2.5 border-t border-[#F2F2F2]">
+                            <span class="font-extrabold text-sm text-gofood-ink" x-text="`Rp ${Number(menu.price).toLocaleString('id-ID')}`"></span>
+                            <template x-if="menu.restaurant_is_open && canOrder">
+                                <button type="button"
+                                        @click="quickAddToCart(menu.id)"
+                                        class="px-4 py-1.5 rounded-full border-2 border-gofood-green text-gofood-green hover:bg-gofood-green hover:text-white text-xs font-extrabold transition cursor-pointer">
+                                    Tambah
+                                </button>
+                            </template>
+                            <template x-if="!menu.restaurant_is_open">
+                                <span class="text-[11px] font-bold text-gofood-red">Resto Tutup</span>
+                            </template>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </section>
 
         {{-- Toast Feedback for Quick Add --}}
         <div x-show="toast" x-cloak class="fixed bottom-20 md:bottom-5 right-5 z-50 bg-[#101820] text-white px-5 py-3 rounded-full shadow-xl text-sm font-bold" x-text="toast"></div>
@@ -471,56 +484,10 @@
                 </template>
             </div>
         </section>
-
-        {{-- 6. Partner CTA Banner (Merchant & Courier) --}}
-        <section class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-            <div class="rounded-3xl bg-[#FFF5F5] border border-red-100 p-6 flex items-center justify-between gap-4">
-                <div>
-                    <span class="text-[11px] font-extrabold uppercase tracking-wide text-gofood-red">Mitra Usaha</span>
-                    <h3 class="font-extrabold text-gofood-ink text-lg mt-0.5">Punya usaha kuliner?</h3>
-                    <p class="text-xs sm:text-sm text-[#4A4A4A] mt-1">Gabung jadi mitra restoran & jangkau pelanggan baru tiap hari.</p>
-                </div>
-                <a href="{{ route('register', ['role' => 'merchant']) }}"
-                   class="shrink-0 px-5 py-2.5 rounded-full bg-gofood-red hover:bg-red-700 text-white text-xs sm:text-sm font-extrabold transition">
-                    Daftar Resto
-                </a>
-            </div>
-
-            <div class="rounded-3xl bg-[#F2FBF3] border border-[#CBEBD0] p-6 flex items-center justify-between gap-4">
-                <div>
-                    <span class="text-[11px] font-extrabold uppercase tracking-wide text-gofood-green">Mitra Kurir</span>
-                    <h3 class="font-extrabold text-gofood-ink text-lg mt-0.5">Ingin penghasilan fleksibel?</h3>
-                    <p class="text-xs sm:text-sm text-[#4A4A4A] mt-1">Atur jadwal online-mu sendiri dan nikmati pendapatan ongkir transparan.</p>
-                </div>
-                <a href="{{ route('register', ['role' => 'courier']) }}"
-                   class="shrink-0 px-5 py-2.5 rounded-full bg-gofood-green hover:bg-gofood-green-dark text-white text-xs sm:text-sm font-extrabold transition">
-                    Gabung Kurir
-                </a>
-            </div>
-        </section>
     </div>
 
-    {{-- 7. GoFood-Style Dark Charcoal Footer --}}
-    <footer class="bg-[#101820] text-white mt-8">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-8 border-b border-white/10">
-                <div class="flex items-center gap-3">
-                    <img src="{{ asset('favicon.png') }}"
-                         alt="AntarRasa"
-                         class="w-11 h-11 rounded-full object-cover bg-white p-0.5 shrink-0 shadow-xs">
-                    <div>
-                        <span class="font-extrabold text-xl tracking-tight">antar<span class="text-[#FF6B1A]">rasa</span></span>
-                        <p class="text-xs text-white/60">Cicipin macam-macam resto paling top di sekitarmu</p>
-                    </div>
-                </div>
-            </div>
-
-            <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/50">
-                <p>© {{ date('Y') }} AntarRasa — Web Aplikasi Layanan Pesan-Antar Makanan.</p><br>
-                <p>Pembayaran QRIS • Virtual Account • E-Wallet • COD</p>
-            </div>
-        </div>
-    </footer>
+    {{-- 6. Gojek-Style Dark Footer with Blog & Partner Portal Links --}}
+    <x-site-footer />
 </div>
 @endsection
 
@@ -530,13 +497,14 @@
         return {
             restaurants: [],
             menus: [],
+            recommendedMenus: Array.isArray(config.initialRecommendedMenus) ? config.initialRecommendedMenus : [],
             loading: true,
             canOrder: Boolean(config.canOrder),
             search: '',
             category: 'Semua',
             openOnly: false,
             sort: 'nearest',
-            activePreset: 'nearest',
+            activePreset: 'all',
             locationAddress: config.location.address,
             lat: config.location.lat,
             lng: config.location.lng,
@@ -573,9 +541,16 @@
                 if (config.activeOrderStatusUrl) {
                     setInterval(() => this.pollActiveOrder(), 5000);
                 }
+                setInterval(() => {
+                    if (!document.hidden) {
+                        this.fetchRestaurants(true);
+                    }
+                }, 10000);
             },
-            async fetchRestaurants() {
-                this.loading = true;
+            async fetchRestaurants(silent = false) {
+                if (!silent) {
+                    this.loading = true;
+                }
                 const params = new URLSearchParams({
                     q: this.search,
                     category: this.category,
@@ -591,14 +566,33 @@
                     const data = await res.json();
                     this.restaurants = data.restaurants;
                     this.menus = data.menus || [];
+                    if (Array.isArray(data.recommended_menus)) {
+                        this.recommendedMenus = data.recommended_menus;
+                    }
                 }
-                this.loading = false;
+                if (!silent) {
+                    this.loading = false;
+                }
             },
             applyPreset(preset) {
+                if (this.activePreset === preset && preset !== 'all') {
+                    this.activePreset = 'all';
+                    this.category = 'Semua';
+                    this.openOnly = false;
+                    this.sort = 'nearest';
+                    this.fetchRestaurants();
+                    this.scrollToCatalog(false);
+                    return;
+                }
+
                 this.activePreset = preset;
                 this.category = 'Semua';
                 if (preset === 'open') {
                     this.openOnly = true;
+                    this.sort = 'nearest';
+                } else if (preset === 'all') {
+                    this.search = '';
+                    this.openOnly = false;
                     this.sort = 'nearest';
                 } else {
                     this.openOnly = false;
@@ -608,8 +602,9 @@
                 this.scrollToCatalog(false);
             },
             selectCategory(cat) {
-                this.category = cat;
-                this.activePreset = '';
+                const nextCat = (this.category === cat && cat !== 'Semua') ? 'Semua' : cat;
+                this.category = nextCat;
+                this.activePreset = nextCat === 'Semua' ? 'all' : '';
                 this.fetchRestaurants();
                 this.scrollToCatalog(false);
             },
@@ -631,7 +626,7 @@
                 this.category = 'Semua';
                 this.openOnly = false;
                 this.sort = 'nearest';
-                this.activePreset = 'nearest';
+                this.activePreset = 'all';
                 this.fetchRestaurants();
             },
             onLocationUpdated(loc) {

@@ -6,9 +6,9 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>@yield('title', 'Cicipin macam-macam resto paling top — AntarRasa')</title>
-    <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('favicon.png') }}">
-    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
-    <link rel="apple-touch-icon" href="{{ asset('favicon.png') }}">
+    <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('favicon.png') }}?v=2">
+    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}?v=2">
+    <link rel="apple-touch-icon" href="{{ asset('favicon.png') }}?v=2">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -43,6 +43,9 @@
       @open-location-modal.window="locationModalOpen = true">
 
     @unless(View::hasSection('hideChrome'))
+    @hasSection('customHeader')
+        @yield('customHeader')
+    @else
     {{-- GoFood-style Clean White Sticky Navbar --}}
     <header class="sticky top-0 z-40 bg-white border-b border-[#EAEAEA]">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-17 flex items-center justify-between gap-3">
@@ -156,19 +159,51 @@
             </div>
         </div>
     </header>
+    @endif
     @endunless
 
-    {{-- Flash Messages --}}
+    {{-- Flash Messages (Auto-dismiss across all roles) --}}
     @if(session('success') || session('error'))
-        <div class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 mt-4">
+        <div class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 mt-4 space-y-2">
             @if(session('success'))
-                <div class="rounded-2xl bg-[#E8F5E9] border border-[#B9E4C9] text-gofood-green-dark px-4 py-3 text-sm font-semibold">
-                    {{ session('success') }}
+                <div x-data="{ visible: true, timer: null, start() { this.timer = setTimeout(() => this.visible = false, 4000); }, pause() { clearTimeout(this.timer); } }"
+                     x-init="start()"
+                     x-show="visible"
+                     x-transition:leave="transition ease-in duration-300"
+                     x-transition:leave-start="opacity-100 translate-y-0"
+                     x-transition:leave-end="opacity-0 -translate-y-2"
+                     @mouseenter="pause()"
+                     @mouseleave="start()"
+                     role="status"
+                     class="rounded-2xl bg-[#E8F5E9] border border-[#B9E4C9] text-gofood-green-dark px-4 py-3 text-sm font-semibold flex items-center justify-between gap-3 shadow-2xs">
+                    <span class="flex items-center gap-2">
+                        <svg class="w-4 h-4 shrink-0 text-gofood-green" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+                        </svg>
+                        <span>{{ session('success') }}</span>
+                    </span>
+                    <button type="button" @click="visible = false" aria-label="Tutup notifikasi"
+                            class="w-6 h-6 rounded-full hover:bg-[#D7F0DA] flex items-center justify-center text-xs font-bold shrink-0 cursor-pointer">
+                        ✕
+                    </button>
                 </div>
             @endif
             @if(session('error'))
-                <div class="rounded-2xl bg-red-50 border border-red-200 text-gofood-red px-4 py-3 text-sm font-semibold">
-                    {{ session('error') }}
+                <div x-data="{ visible: true, timer: null, start() { this.timer = setTimeout(() => this.visible = false, 5000); }, pause() { clearTimeout(this.timer); } }"
+                     x-init="start()"
+                     x-show="visible"
+                     x-transition:leave="transition ease-in duration-300"
+                     x-transition:leave-start="opacity-100 translate-y-0"
+                     x-transition:leave-end="opacity-0 -translate-y-2"
+                     @mouseenter="pause()"
+                     @mouseleave="start()"
+                     role="alert"
+                     class="rounded-2xl bg-red-50 border border-red-200 text-gofood-red px-4 py-3 text-sm font-semibold flex items-center justify-between gap-3 shadow-2xs">
+                    <span>{{ session('error') }}</span>
+                    <button type="button" @click="visible = false" aria-label="Tutup notifikasi"
+                            class="w-6 h-6 rounded-full hover:bg-red-100 flex items-center justify-center text-xs font-bold shrink-0 cursor-pointer">
+                        ✕
+                    </button>
                 </div>
             @endif
         </div>

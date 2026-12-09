@@ -50,14 +50,18 @@ class AuthController extends Controller
         return $this->redirectByRole($request->user());
     }
 
-    public function showRegister(Request $request): View
+    public function showRegister(Request $request): View|RedirectResponse
     {
-        $defaultRole = in_array($request->query('role'), ['customer', 'merchant', 'courier'], true)
-            ? $request->query('role')
-            : 'customer';
+        $requestedRole = $request->query('role');
+        if ($requestedRole === User::ROLE_COURIER) {
+            return redirect()->to(route('blog.index', ['daftar' => 'kurir']).'#gabung-mitra');
+        }
+        if ($requestedRole === User::ROLE_MERCHANT) {
+            return redirect()->to(route('blog.index', ['daftar' => 'mitra']).'#gabung-mitra');
+        }
 
         return view('auth.register', [
-            'defaultRole' => $defaultRole,
+            'defaultRole' => User::ROLE_CUSTOMER,
             'categories' => Restaurant::CATEGORIES,
         ]);
     }

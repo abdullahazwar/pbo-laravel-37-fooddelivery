@@ -24,18 +24,13 @@ class HomeController extends Controller
                 ->first();
         }
 
-        $latestMenus = Menu::with('restaurant')
-            ->where('is_available', true)
-            ->whereHas('restaurant', fn ($q) => $q->where('is_verified', true))
-            ->latest('id')
-            ->limit(8)
-            ->get();
+        $recommendedMenus = $this->buildRecommendedMenusPayload();
 
         return view('home', [
             'categories' => Restaurant::CATEGORIES,
             'location' => $location,
             'activeOrder' => $activeOrder,
-            'latestMenus' => $latestMenus,
+            'recommendedMenus' => $recommendedMenus,
         ]);
     }
 
@@ -145,13 +140,54 @@ class HomeController extends Controller
         };
 
         $sortedMenus = $matchedMenuItems->sortBy('distance_km')->values();
+        $recommendedMenus = $this->buildRecommendedMenusPayload($category, $openOnly);
 
         return response()->json([
             'restaurants' => $sorted,
             'menus' => $sortedMenus,
+            'recommended_menus' => $recommendedMenus,
             'count' => $sorted->count(),
             'menu_count' => $sortedMenus->count(),
         ]);
+    }
+
+    /**
+     * Build latest available menu recommendations from verified partner restaurants.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function buildRecommendedMenusPayload(string $category = '', bool $openOnly = false, int $limit = 12): array
+    {
+        return Menu::with('restaurant')
+            ->where('is_available', true)
+            ->whereHas('restaurant', function ($q) use ($category, $openOnly): void {
+                $q->where('is_verified', true);
+                if ($category !== '' && $category !== 'Semua') {
+                    $q->where('category', $category);
+                }
+                if ($openOnly) {
+                    $q->where('is_open', true);
+                }
+            })
+            ->latest('id')
+            ->limit($limit)
+            ->get()
+            ->map(fn (Menu $menu): array => [
+                'id' => $menu->id,
+                'name' => $menu->name,
+                'price' => $menu->price,
+                'category' => $menu->category,
+                'description' => $menu->description,
+                'image' => $menu->image ?: ($menu->restaurant->cover_image ?: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=400&q=80'),
+                'restaurant_id' => $menu->restaurant->id,
+                'restaurant_name' => $menu->restaurant->name,
+                'restaurant_slug' => $menu->restaurant->slug,
+                'restaurant_url' => route('restaurants.show', $menu->restaurant->slug),
+                'restaurant_is_open' => $menu->restaurant->is_open,
+                'is_new' => $menu->created_at?->greaterThanOrEqualTo(now()->subDay()) ?? false,
+            ])
+            ->values()
+            ->all();
     }
 
     public function updateLocation(Request $request): JsonResponse

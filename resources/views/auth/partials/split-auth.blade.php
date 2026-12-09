@@ -90,8 +90,8 @@
                 </svg>
             </div>
             <p class="hidden lg:block mt-4 text-xs sm:text-sm text-white/80 text-center max-w-xs font-medium leading-relaxed"
-               x-text="mode === 'register' ? 'Daftar dalam hitungan detik sebagai Pelanggan, Mitra Restoran, atau Kurir AntarRasa.' : 'Cicipin macam-macam resto paling top, pesan cepat dan lacak kurir secara langsung.'">
-                {{ $initialMode === 'register' ? 'Daftar dalam hitungan detik sebagai Pelanggan, Mitra Restoran, atau Kurir AntarRasa.' : 'Cicipin macam-macam resto paling top, pesan cepat dan lacak kurir secara langsung.' }}
+               x-text="mode === 'register' ? 'Daftar akun pelanggan dalam hitungan detik untuk mulai memesan kuliner favorit di sekitarmu.' : 'Cicipin macam-macam resto paling top, pesan cepat dan lacak kurir secara langsung.'">
+                {{ $initialMode === 'register' ? 'Daftar akun pelanggan dalam hitungan detik untuk mulai memesan kuliner favorit di sekitarmu.' : 'Cicipin macam-macam resto paling top, pesan cepat dan lacak kurir secara langsung.' }}
             </p>
         </div>
 
@@ -244,27 +244,10 @@
 
                 <form method="POST" action="{{ route('register.post') }}" class="space-y-3.5">
                     @csrf
+                    <input type="hidden" name="role" value="customer">
 
-                    <div>
-                        <p class="text-[11px] font-bold uppercase tracking-wider text-gofood-muted text-center mb-2">Daftar Sebagai</p>
-                        <div class="grid grid-cols-3 gap-2">
-                            <button type="button" @click="role='customer'"
-                                    :class="role==='customer' ? 'bg-[#101820] text-white border-[#101820] shadow-xs' : 'bg-white text-gofood-ink border-[#E2E2E2] hover:border-gofood-green'"
-                                    class="py-2 rounded-full border text-xs font-bold transition cursor-pointer">
-                                Pelanggan
-                            </button>
-                            <button type="button" @click="role='merchant'"
-                                    :class="role==='merchant' ? 'bg-[#101820] text-white border-[#101820] shadow-xs' : 'bg-white text-gofood-ink border-[#E2E2E2] hover:border-gofood-green'"
-                                    class="py-2 rounded-full border text-xs font-bold transition cursor-pointer">
-                                Mitra Resto
-                            </button>
-                            <button type="button" @click="role='courier'"
-                                    :class="role==='courier' ? 'bg-[#101820] text-white border-[#101820] shadow-xs' : 'bg-white text-gofood-ink border-[#E2E2E2] hover:border-gofood-green'"
-                                    class="py-2 rounded-full border text-xs font-bold transition cursor-pointer">
-                                Kurir
-                            </button>
-                        </div>
-                        <input type="hidden" name="role" :value="role">
+                    <div class="rounded-2xl bg-[#E8F5E9] border border-[#B9E4C9] px-4 py-2.5 flex items-center justify-center gap-2 text-xs">
+                        <span class="font-bold text-gofood-green-dark item-center justify-center">Pendaftaran Akun</span>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -358,59 +341,6 @@
                         </div>
                     </div>
 
-                    <div x-show="role === 'courier'"
-                         x-transition:enter="transition ease-in-out duration-200"
-                         x-transition:enter-start="opacity-0 -translate-y-1"
-                         x-transition:enter-end="opacity-100 translate-y-0"
-                         x-cloak
-                         class="p-3.5 rounded-2xl bg-[#E8F5E9] border border-[#B9E4C9] space-y-2">
-                        <label for="register-vehicle-plate" class="block text-xs font-bold text-gofood-green-dark">Plat Kendaraan Kurir</label>
-                        <input type="text"
-                               id="register-vehicle-plate"
-                               name="vehicle_plate"
-                               value="{{ old('vehicle_plate') }}"
-                               placeholder="Contoh: BE 1234 AR"
-                               class="w-full rounded-xl border border-[#B9E4C9] bg-white px-3.5 py-2 text-sm text-gofood-ink focus:border-gofood-green focus:outline-none">
-                    </div>
-
-                    <div x-show="role === 'merchant'"
-                         x-transition:enter="transition ease-in-out duration-200"
-                         x-transition:enter-start="opacity-0 -translate-y-1"
-                         x-transition:enter-end="opacity-100 translate-y-0"
-                         x-cloak
-                         class="p-3.5 rounded-2xl bg-[#E8F5E9] border border-[#B9E4C9] space-y-2.5">
-                        <p class="text-xs font-extrabold text-gofood-green-dark">Data Restoran</p>
-                        <div>
-                            <label class="block text-[11px] font-semibold text-gofood-ink mb-1">Nama Restoran</label>
-                            <input type="text"
-                                   name="restaurant_name"
-                                   value="{{ old('restaurant_name') }}"
-                                   :required="role === 'merchant'"
-                                   placeholder="Nama Rumah Makan / Resto"
-                                   class="w-full rounded-xl border border-[#B9E4C9] bg-white px-3.5 py-2 text-sm text-gofood-ink focus:border-gofood-green focus:outline-none">
-                        </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                            <div>
-                                <label class="block text-[11px] font-semibold text-gofood-ink mb-1">Kategori Masakan</label>
-                                <select name="restaurant_category"
-                                        class="w-full rounded-xl border border-[#B9E4C9] bg-white px-3 py-2 text-sm text-gofood-ink focus:border-gofood-green focus:outline-none">
-                                    @foreach($categories as $cat)
-                                        <option value="{{ $cat }}" @selected(old('restaurant_category') === $cat)>{{ $cat }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-semibold text-gofood-ink mb-1">Alamat Restoran</label>
-                                <input type="text"
-                                       name="restaurant_address"
-                                       value="{{ old('restaurant_address') }}"
-                                       :required="role === 'merchant'"
-                                       placeholder="Jl. Ahmad Yani..."
-                                       class="w-full rounded-xl border border-[#B9E4C9] bg-white px-3.5 py-2 text-sm text-gofood-ink focus:border-gofood-green focus:outline-none">
-                            </div>
-                        </div>
-                    </div>
-
                     <div class="pt-2 flex flex-col items-center gap-3">
                         <button type="submit"
                                 class="w-56 py-3 rounded-full bg-[#101820] hover:bg-gofood-green-dark active:scale-[0.99] text-white font-extrabold text-xs tracking-[0.16em] uppercase shadow-[0_6px_16px_rgba(16,24,32,0.2)] transition cursor-pointer">
@@ -420,6 +350,10 @@
                            @click="switchMode('login', $event)"
                            class="text-xs font-bold text-gofood-green hover:text-gofood-green-dark hover:underline underline-offset-2 transition">
                             Sudah punya akun? Masuk di sini
+                        </a>
+                        <a href="{{ route('blog.index') }}#gabung-mitra"
+                           class="text-xs font-bold text-gofood-green hover:text-gofood-green-dark hover:underline underline-offset-2 transition">
+                            Daftar Kurir / Mitra
                         </a>
                     </div>
                 </form>

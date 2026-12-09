@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\PasswordManagementController as AdminPasswordManagementController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BlogController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\Courier\DashboardController as CourierDashboardController;
 use App\Http\Controllers\Customer\DashboardController as CustomerDashboardController;
@@ -13,9 +14,10 @@ use App\Http\Controllers\RestaurantController;
 use App\Http\Controllers\SettingController;
 use Illuminate\Support\Facades\Route;
 
-// Public Homepage & Catalog
+// Public Homepage, Blog & Catalog
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/home', [HomeController::class, 'index']);
+Route::get('/blog', [BlogController::class, 'index'])->name('blog.index');
 Route::get('/restaurants/{slug}', [RestaurantController::class, 'show'])->name('restaurants.show');
 
 // Live API Endpoints for Homepage

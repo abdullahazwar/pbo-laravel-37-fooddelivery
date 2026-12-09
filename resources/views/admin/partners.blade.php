@@ -10,9 +10,12 @@
          courierSearch: '',
          editModalOpen: false,
          deleteUserModalOpen: false,
+         deleteVoucherModalOpen: false,
          deleteUserConfirmText: '',
          deleteTargetUser: { id: null, name: '', email: '', roleLabel: '' },
+         deleteTargetVoucher: { id: null, code: '', title: '', discountText: '' },
          deleteUserBaseUrl: @js(url('/admin/users')),
+         deleteVoucherBaseUrl: @js(url('/admin/vouchers')),
          editForm: {
              id: null,
              code: '',
@@ -30,6 +33,10 @@
              this.deleteUserConfirmText = '';
              this.deleteUserModalOpen = true;
          },
+         openDeleteVoucherModal(voucher) {
+             this.deleteTargetVoucher = voucher;
+             this.deleteVoucherModalOpen = true;
+         },
          openEditModal(voucher) {
              this.editForm = {
                  id: voucher.id,
@@ -45,7 +52,7 @@
              this.editModalOpen = true;
          }
      }"
-     @keydown.escape.window="editModalOpen = false; deleteUserModalOpen = false">
+     @keydown.escape.window="editModalOpen = false; deleteUserModalOpen = false; deleteVoucherModalOpen = false">
 
     {{-- Header --}}
     <div class="flex flex-wrap items-center justify-between gap-3">
@@ -318,16 +325,16 @@
                             Edit
                         </button>
 
-                        <form method="POST"
-                              action="{{ route('admin.vouchers.destroy', $voucher) }}"
-                              onsubmit="return confirm('Yakin ingin menghapus promo {{ $voucher->code }}?');">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit"
-                                    class="px-3.5 py-1.5 rounded-full border border-red-200 bg-white hover:bg-red-50 text-xs font-bold text-red-600 transition cursor-pointer">
-                                Hapus
-                            </button>
-                        </form>
+                        <button type="button"
+                                @click="openDeleteVoucherModal(@js([
+                                    'id' => $voucher->id,
+                                    'code' => $voucher->code,
+                                    'title' => $voucher->title,
+                                    'discountText' => $voucher->discount_type === 'percentage' ? $voucher->discount_value.'%' : 'Rp '.number_format($voucher->discount_value, 0, ',', '.'),
+                                ]))"
+                                class="px-3.5 py-1.5 rounded-full border border-red-200 bg-white hover:bg-red-600 hover:text-white hover:border-red-600 text-xs font-bold text-red-600 transition cursor-pointer">
+                            Hapus
+                        </button>
                     </div>
                 </div>
             @empty
@@ -402,8 +409,23 @@
          aria-modal="true"
          aria-labelledby="edit-voucher-title"
          class="fixed inset-0 z-50 flex items-center justify-center p-4">
-        <div class="fixed inset-0 bg-black/45 backdrop-blur-xs" @click="editModalOpen = false"></div>
-        <div class="relative bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 space-y-4">
+        <div x-show="editModalOpen"
+             x-transition:enter="transition ease-out duration-200"
+             x-transition:enter-start="opacity-0"
+             x-transition:enter-end="opacity-100"
+             x-transition:leave="transition ease-in duration-150"
+             x-transition:leave-start="opacity-100"
+             x-transition:leave-end="opacity-0"
+             class="fixed inset-0 bg-black/45 backdrop-blur-xs"
+             @click="editModalOpen = false"></div>
+        <div x-show="editModalOpen"
+             x-transition:enter="transition ease-out duration-250"
+             x-transition:enter-start="opacity-0 scale-95 translate-y-3"
+             x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+             x-transition:leave="transition ease-in duration-150"
+             x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+             x-transition:leave-end="opacity-0 scale-95 translate-y-2"
+             class="relative bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 space-y-4">
             <div class="flex items-center justify-between">
                 <div>
                     <h3 id="edit-voucher-title" class="text-lg font-extrabold text-slate-900">Edit Promo Diskon</h3>
@@ -477,6 +499,65 @@
         </div>
     </div>
 
+    {{-- Modal Konfirmasi Hapus Promo Diskon (Animated) --}}
+    <div x-show="deleteVoucherModalOpen"
+         x-cloak
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="delete-voucher-title"
+         class="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div x-show="deleteVoucherModalOpen"
+             x-transition:enter="transition ease-out duration-200"
+             x-transition:enter-start="opacity-0"
+             x-transition:enter-end="opacity-100"
+             x-transition:leave="transition ease-in duration-150"
+             x-transition:leave-start="opacity-100"
+             x-transition:leave-end="opacity-0"
+             class="fixed inset-0 bg-black/45 backdrop-blur-xs"
+             @click="deleteVoucherModalOpen = false"></div>
+        <div x-show="deleteVoucherModalOpen"
+             x-transition:enter="transition ease-out duration-250"
+             x-transition:enter-start="opacity-0 scale-90 translate-y-3"
+             x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+             x-transition:leave="transition ease-in duration-150"
+             x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+             x-transition:leave-end="opacity-0 scale-95 translate-y-2"
+             class="relative bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-red-100 space-y-4">
+            <div class="flex items-start gap-3.5">
+                <span class="w-11 h-11 rounded-2xl bg-red-50 text-gofood-red flex items-center justify-center shrink-0 animate-pulse">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                    </svg>
+                </span>
+                <div class="min-w-0">
+                    <h3 id="delete-voucher-title" class="text-lg font-extrabold text-slate-900">Hapus Promo Diskon?</h3>
+                    <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                        Promo berikut akan dihapus permanen dan tidak lagi bisa digunakan pelanggan saat checkout:
+                    </p>
+                    <div class="mt-2.5 inline-flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                        <span class="px-2 py-0.5 rounded-full bg-slate-900 text-white font-extrabold" x-text="deleteTargetVoucher.code"></span>
+                        <span class="font-bold text-slate-800" x-text="deleteTargetVoucher.title"></span>
+                        <span class="font-extrabold text-gofood-green" x-text="deleteTargetVoucher.discountText"></span>
+                    </div>
+                </div>
+            </div>
+
+            <form method="POST" :action="`${deleteVoucherBaseUrl}/${deleteTargetVoucher.id}`" class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-3 border-t border-slate-100">
+                @csrf
+                @method('DELETE')
+                <button type="button"
+                        @click="deleteVoucherModalOpen = false"
+                        class="w-full sm:w-auto px-5 py-2.5 rounded-full border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer">
+                    Batal
+                </button>
+                <button type="submit"
+                        class="w-full sm:w-auto px-6 py-2.5 rounded-full bg-gofood-red hover:bg-red-700 active:scale-[0.98] text-white text-xs font-extrabold shadow-sm transition cursor-pointer">
+                    Ya, Hapus Promo
+                </button>
+            </form>
+        </div>
+    </div>
+
     {{-- Modal Konfirmasi Hapus Akun Mitra --}}
     <div x-show="deleteUserModalOpen"
          x-cloak
@@ -484,8 +565,23 @@
          aria-modal="true"
          aria-labelledby="partners-delete-user-title"
          class="fixed inset-0 z-50 flex items-center justify-center p-4">
-        <div class="fixed inset-0 bg-black/45 backdrop-blur-xs" @click="deleteUserModalOpen = false"></div>
-        <div class="relative bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-red-100 space-y-4">
+        <div x-show="deleteUserModalOpen"
+             x-transition:enter="transition ease-out duration-200"
+             x-transition:enter-start="opacity-0"
+             x-transition:enter-end="opacity-100"
+             x-transition:leave="transition ease-in duration-150"
+             x-transition:leave-start="opacity-100"
+             x-transition:leave-end="opacity-0"
+             class="fixed inset-0 bg-black/45 backdrop-blur-xs"
+             @click="deleteUserModalOpen = false"></div>
+        <div x-show="deleteUserModalOpen"
+             x-transition:enter="transition ease-out duration-250"
+             x-transition:enter-start="opacity-0 scale-95 translate-y-3"
+             x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+             x-transition:leave="transition ease-in duration-150"
+             x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+             x-transition:leave-end="opacity-0 scale-95 translate-y-2"
+             class="relative bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-red-100 space-y-4">
             <div>
                 <h3 id="partners-delete-user-title" class="text-lg font-extrabold text-slate-900">Hapus Akun Mitra?</h3>
                 <p class="text-xs text-slate-600 mt-1 leading-relaxed">

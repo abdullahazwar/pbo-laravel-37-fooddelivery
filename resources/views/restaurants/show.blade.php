@@ -9,10 +9,6 @@
          csrf: @js(csrf_token())
      })">
 
-    <div>
-        <x-back-button :href="route('home')" label="Kembali ke Beranda" />
-    </div>
-
     {{-- GoFood Restaurant Info Header --}}
     <div class="bg-white rounded-3xl border border-[#EAEAEA] p-5 sm:p-6 shadow-xs flex flex-col md:flex-row gap-6">
         <div class="w-full md:w-52 h-44 md:h-40 rounded-2xl overflow-hidden bg-[#F7F7F7] shrink-0 relative">

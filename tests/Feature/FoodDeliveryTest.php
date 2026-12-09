@@ -1154,4 +1154,69 @@ class FoodDeliveryTest extends TestCase
                 ->assertDontSee('Manajemen & Verifikasi Mitra Kurir', false);
         }
     }
+
+    public function test_blog_page_hosts_partner_registration_and_redirects_legacy_partner_register_links(): void
+    {
+        $this->get('/')
+            ->assertOk()
+            ->assertSee(route('blog.index'), false)
+            ->assertSee('Tentang &amp; Blog AntarRasa', false);
+
+        $this->get('/blog')
+            ->assertOk()
+            ->assertSee('Navigasi Blog AntarRasa')
+            ->assertSee('Gabung Mitra')
+            ->assertSee('Perusahaan')
+            ->assertDontSee('>Masuk</a>', false)
+            ->assertSee('Pendaftaran Mitra Kurir &amp; Mitra Restoran', false)
+            ->assertSee('Cara pesan makanan di AntarRasa')
+            ->assertSee('Kirim Pendaftaran Mitra Kurir');
+
+        $this->get('/register?role=courier')
+            ->assertRedirect(route('blog.index', ['daftar' => 'kurir']).'#gabung-mitra');
+
+        $this->get('/register?role=merchant')
+            ->assertRedirect(route('blog.index', ['daftar' => 'mitra']).'#gabung-mitra');
+
+        // Register a new courier via the form submitted from /blog
+        $this->from('/blog')
+            ->post('/register', [
+                'role' => 'courier',
+                'name' => 'Kurir Blog Baru',
+                'phone' => '081234560001',
+                'email' => 'kurir.blog@foodapp.test',
+                'password' => 'password123',
+                'password_confirmation' => 'password123',
+                'vehicle_plate' => 'BE 7788 AR',
+            ])
+            ->assertRedirect(route('courier.dashboard'));
+
+        $this->assertDatabaseHas('users', [
+            'email' => 'kurir.blog@foodapp.test',
+            'role' => User::ROLE_COURIER,
+            'vehicle_plate' => 'BE 7788 AR',
+        ]);
+
+        auth()->logout();
+
+        // Register a new merchant via the form submitted from /blog
+        $this->from('/blog?daftar=mitra')
+            ->post('/register', [
+                'role' => 'merchant',
+                'name' => 'Owner Resto Blog',
+                'phone' => '081234560002',
+                'email' => 'resto.blog@foodapp.test',
+                'password' => 'password123',
+                'password_confirmation' => 'password123',
+                'restaurant_name' => 'Warung Blog Sedap',
+                'restaurant_category' => Restaurant::CATEGORIES[0],
+                'restaurant_address' => 'Jl. Sudirman No. 88, Pringsewu',
+            ])
+            ->assertRedirect(route('merchant.dashboard'));
+
+        $this->assertDatabaseHas('restaurants', [
+            'name' => 'Warung Blog Sedap',
+            'address' => 'Jl. Sudirman No. 88, Pringsewu',
+        ]);
+    }
 }
