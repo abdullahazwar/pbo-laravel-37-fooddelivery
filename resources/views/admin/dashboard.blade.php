@@ -12,13 +12,7 @@
 
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-            <div class="flex items-center gap-2">
-                <span class="text-xs font-bold uppercase tracking-wide text-[#F97316]">Administrator Backoffice</span>
-                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold"
-                      :class="sseConnected ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'"
-                      x-text="sseConnected ? '● SSE Live Telemetry' : '● Menghubungkan...'"></span>
-            </div>
-            <h1 class="text-2xl font-extrabold text-slate-900 mt-0.5">Pusat Kontrol Order, Escrow, Tarif & Resolusi Sengketa</h1>
+            <h1 class="text-2xl font-extrabold text-slate-900 mt-0.5">Selamat Datang {{ Auth::user()->name }}</h1>
         </div>
     </div>
 
@@ -33,7 +27,7 @@
             <p class="text-2xl font-extrabold text-[#F97316] mt-1" x-text="activeOrdersCount">{{ $stats['active_orders'] }}</p>
         </div>
         <div class="bg-white rounded-xl border border-slate-200 p-4">
-            <p class="text-xs text-slate-500">Dispute Terbuka</p>
+            <p class="text-xs text-slate-500">Keluhan Terbuka</p>
             <p class="text-2xl font-extrabold text-purple-700 mt-1" x-text="openDisputesCount">{{ $stats['open_disputes'] }}</p>
         </div>
         <div class="bg-white rounded-xl border border-emerald-200 bg-emerald-50/40 p-4">
@@ -46,7 +40,7 @@
         </div>
         <div class="bg-white rounded-xl border border-slate-200 p-4">
             <p class="text-xs text-slate-500">Mitra & Kurir</p>
-            <p class="text-lg font-extrabold text-slate-900 mt-1">{{ $stats['restaurants_count'] }} Resto • {{ $stats['couriers_count'] }} Kurir</p>
+            <p class="text-lg font-extrabold text-slate-900 mt-1">{{ $stats['restaurants_count'] }} Restoran <br> {{ $stats['couriers_count'] }} Kurir</p>
         </div>
     </div>
 
@@ -56,10 +50,10 @@
         <table class="w-full text-left text-xs sm:text-sm">
             <thead class="text-slate-500 border-b border-slate-200">
                 <tr>
-                    <th class="py-2 pr-3">Kode</th>
+                    <th class="py-2 pr-3">ID Pesanan</th>
                     <th class="py-2 pr-3">Pelanggan</th>
                     <th class="py-2 pr-3">Resto & Kurir</th>
-                    <th class="py-2 pr-3">Total & Escrow</th>
+                    <th class="py-2 pr-3">Total Dana</th>
                     <th class="py-2 pr-3">Status</th>
                     <th class="py-2">Pembatalan Paksa</th>
                 </tr>
@@ -104,33 +98,30 @@
     <section class="bg-white rounded-2xl border-2 border-purple-200 p-6 space-y-4">
         <div class="flex items-center justify-between">
             <div>
-                <h2 class="text-lg font-extrabold text-slate-900">⚖️ Modul Resolusi Komplain & Sengketa (Dispute Center)</h2>
+                <h2 class="text-lg font-extrabold text-slate-900">Keputusan Komplain</h2>
                 <p class="text-xs text-slate-500">Tinjau log audit transisi status, riwayat chat, dan eksekusi Refund ke User atau Release Settlement ke Mitra.</p>
             </div>
         </div>
 
         <div class="space-y-4">
             @forelse($disputes as $dispute)
-                <div class="rounded-xl border {{ $dispute->status === 'OPEN' ? 'border-purple-300 bg-purple-50/30' : 'border-slate-200 bg-slate-50' }} p-4 space-y-3">
+                <div class="rounded-xl border {{ $dispute->status === 'OPEN' ? 'border-red-300 bg-purple-50/30' : 'border-slate-200 bg-slate-50' }} p-4 space-y-3">
                     <div class="flex flex-wrap items-start justify-between gap-2">
                         <div>
                             <a href="{{ route('orders.show', $dispute->order) }}" class="font-extrabold text-slate-900 hover:underline">
-                                #{{ $dispute->order->order_code }} — {{ $dispute->category }}
+                                #{{ $dispute->order->order_code }} : {{ $dispute->category }}
                             </a>
                             <p class="text-xs text-slate-600">
-                                Pelapor: <strong>{{ $dispute->reporter->name }}</strong>
-                                • Resto: <strong>{{ $dispute->order->restaurant->name }}</strong>
-                                • Kurir: <strong>{{ $dispute->order->courier?->name ?? '-' }}</strong>
-                                • Nilai Order: <strong>Rp {{ number_format($dispute->order->total_price, 0, ',', '.') }}</strong>
+                                Pelanggan: <strong>{{ $dispute->reporter->name }}</strong>
+                                <br>Resto: <strong>{{ $dispute->order->restaurant->name }}</strong>
+                                <br>Kurir: <strong>{{ $dispute->order->courier?->name ?? '-' }}</strong>
+                                <br>Jumlah: <strong>Rp {{ number_format($dispute->order->total_price, 0, ',', '.') }}</strong>
                             </p>
                         </div>
-                        <span class="px-3 py-1 rounded-full text-xs font-extrabold {{ $dispute->status === 'OPEN' ? 'bg-purple-200 text-purple-900' : 'bg-slate-200 text-slate-700' }}">
-                            {{ $dispute->status }}
-                        </span>
                     </div>
 
                     <p class="text-xs text-slate-800 bg-white p-3 rounded-lg border border-slate-200">
-                        <strong>Kronologi Pelapor:</strong> {{ $dispute->description }}
+                        <strong>Alasan:</strong> {{ $dispute->description }}
                         @if($dispute->evidence_photo)
                             — <a href="{{ $dispute->evidence_photo }}" target="_blank" class="text-gofood-green font-bold underline">Lihat Foto Bukti ↗</a>
                         @endif
@@ -139,7 +130,7 @@
                     {{-- Inline Audit Trail for Admin Inspection --}}
                     <details class="text-xs bg-white rounded-lg border border-slate-200 p-3">
                         <summary class="font-extrabold text-slate-700 cursor-pointer">
-                            Lihat Audit Log Status ({{ $dispute->order->statusLogs->count() }}) & Transkrip Chat ({{ $dispute->order->messages->count() }})
+                            Log Status ({{ $dispute->order->statusLogs->count() }}) & Transkrip Chat ({{ $dispute->order->messages->count() }})
                         </summary>
                         <div class="mt-2 grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
                             <div class="space-y-1">
@@ -176,7 +167,7 @@
                             </button>
                         </form>
                     @else
-                        <p class="text-xs text-slate-600"><strong>Keputusan Admin ({{ $dispute->admin?->name }}):</strong> {{ $dispute->admin_note }}</p>
+                        <p class="text-xs text-slate-600"><strong>Keputusan:</strong> {{ $dispute->admin_note }}</p>
                     @endif
                 </div>
             @empty

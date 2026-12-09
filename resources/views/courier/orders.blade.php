@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Antrean Pesanan Kurir — AntarRasa')
+@section('title', 'Antrean Pesanan Kurir')
 
 @section('content')
 <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8"
@@ -15,29 +15,10 @@
      })"
      x-init="init()">
 
-    <div class="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-            <span class="text-xs font-bold uppercase tracking-wide text-[#F97316]">Antrean & Pengantaran Kurir</span>
-            <h1 class="text-2xl font-extrabold text-slate-900 mt-0.5">{{ $courier->name }}</h1>
-            <p class="text-xs text-slate-600 mt-1">
-                GPS: <span class="font-mono" x-text="`${Number(lat).toFixed(5)}, ${Number(lng).toFixed(5)}`"></span>
-                <span class="text-emerald-700 font-bold" x-show="gpsStatus" x-text="`(${gpsStatus})`"></span>
-            </p>
-        </div>
-
-        <form method="POST" action="{{ route('courier.toggle-online') }}">
-            @csrf
-            <button type="submit"
-                    class="px-5 py-2.5 rounded-full font-bold text-xs sm:text-sm shadow transition {{ $courier->is_online ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-slate-700 hover:bg-slate-800 text-white' }}">
-                {{ $courier->is_online ? '🟢 Status: ONLINE (Siap Dispatch)' : '⚫ Status: OFFLINE' }}
-            </button>
-        </form>
-    </div>
-
     <div x-show="dispatchAlert" x-cloak class="rounded-2xl bg-emerald-50 border-2 border-emerald-500 p-4 flex items-center justify-between gap-3">
-        <p class="text-sm font-extrabold text-emerald-900">🔔 Tawaran order baru atau pembaruan status makanan siap diambil terdeteksi!</p>
+        <p class="text-sm font-extrabold text-emerald-900">🔔 Tawaran order makanan</p>
         <button type="button" @click="window.location.reload()" class="px-4 py-1.5 rounded-full bg-emerald-600 text-white text-xs font-extrabold">
-            Muat Sekarang
+            Ambil Sekarang
         </button>
     </div>
 
@@ -104,19 +85,17 @@
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div>
                                 <a href="{{ route('orders.show', $order) }}" class="text-lg font-extrabold text-slate-900 hover:underline">#{{ $order->order_code }}</a>
-                                <p class="text-xs text-slate-500">Pendapatan Bersih: <strong class="text-emerald-700">Rp {{ number_format($netIncome, 0, ',', '.') }}</strong> • Metode: {{ $order->payment?->methodLabel() }}</p>
                             </div>
-                            <span class="px-3.5 py-1 rounded-full text-xs font-bold {{ $order->statusBadgeClass() }}">{{ $order->statusLabel() }}</span>
                         </div>
 
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-slate-700 bg-slate-50 p-4 rounded-xl border border-slate-200">
                             <div class="space-y-1">
-                                <p class="font-extrabold text-slate-900">🏪 Titik Penjemputan (Resto)</p>
+                                <p class="font-extrabold text-slate-900">🏪 Titik Resto</p>
                                 <p>{{ $order->restaurant->name }} — {{ $order->restaurant->address }}</p>
-                                <p class="text-slate-500">Item: {{ $order->items->map(fn ($i) => "{$i->quantity}x {$i->menu_name}")->implode(', ') }}</p>
+                                <p class="text-slate-500">{{ $order->items->map(fn ($i) => "{$i->quantity}x {$i->menu_name}")->implode(', ') }}</p>
                             </div>
                             <div class="space-y-1">
-                                <p class="font-extrabold text-slate-900">📍 Titik Pengantaran (User)</p>
+                                <p class="font-extrabold text-slate-900">📍 Titik Antar</p>
                                 <p>{{ $order->customer->name }} ({{ $order->recipient_phone }})</p>
                                 <p>{{ $order->delivery_address }}</p>
                             </div>
@@ -128,16 +107,6 @@
                                class="px-3.5 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">
                                 🗺️ Rute Google Maps
                             </a>
-                            <button type="button"
-                                    @click="transmitCoordinates({{ (float) $order->restaurant->latitude }}, {{ (float) $order->restaurant->longitude }})"
-                                    class="px-3.5 py-1.5 rounded-full border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold">
-                                📡 Update GPS di Titik Resto
-                            </button>
-                            <button type="button"
-                                    @click="transmitCoordinates({{ (float) $order->delivery_lat }}, {{ (float) $order->delivery_lng }})"
-                                    class="px-3.5 py-1.5 rounded-full border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold">
-                                📡 Update GPS di Titik User
-                            </button>
                             <a href="{{ route('orders.show', $order) }}"
                                class="px-3.5 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-extrabold">
                                 💬 Buka Peta & Chat Pelanggan ({{ $order->messages->count() }})
@@ -148,7 +117,7 @@
                             <form method="POST" action="{{ route('courier.orders.advance', $order) }}">
                                 @csrf
                                 <button type="submit" class="w-full py-3 rounded-full bg-[#F97316] hover:bg-orange-600 text-white text-sm font-extrabold shadow">
-                                    1️⃣ Konfirmasi Tiba di Restoran (ARRIVED_AT_MERCHANT)
+                                    Konfirmasi Tiba
                                 </button>
                             </form>
                         @elseif($order->status === 'ARRIVED_AT_MERCHANT')
@@ -156,18 +125,18 @@
                                 <form method="POST" action="{{ route('courier.orders.advance', $order) }}">
                                     @csrf
                                     <button type="submit" class="w-full py-3 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow">
-                                        ✓ Makanan Sudah Siap — Lanjut ke Pengambilan
+                                        ✓ Makanan Sudah Siap
                                     </button>
                                 </form>
                             @else
                                 <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-900 text-center">
-                                    ⏳ Anda sudah tiba di restoran. Menunggu restoran menekan tombol "Tandai Siap Diambil".
+                                    ⏳ Anda sudah tiba di restoran
                                 </div>
                             @endif
                         @elseif($order->status === 'READY_FOR_PICKUP')
                             <form method="POST" action="{{ route('courier.orders.advance', $order) }}" enctype="multipart/form-data" class="space-y-2.5 p-4 rounded-xl bg-orange-50 border border-orange-200">
                                 @csrf
-                                <label class="block text-xs font-extrabold text-slate-800">📸 Bukti Foto Pengambilan Pesanan di Resto</label>
+                                <label class="block text-xs font-extrabold text-slate-800">Foto Pengambilan Pesanan</label>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <input type="url" name="pickup_proof_photo"
                                            value="https://images.unsplash.com/photo-1526367790999-0150786686a2?auto=format&fit=crop&w=600&q=80"
@@ -177,20 +146,20 @@
                                            class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs">
                                 </div>
                                 <button type="submit" class="w-full py-3 rounded-full bg-[#F97316] hover:bg-orange-600 text-white text-sm font-extrabold shadow">
-                                    2️⃣ Ambil Pesanan + Simpan Bukti Foto → Menuju Pelanggan (ON_DELIVERY)
+                                    Ambil Pesanan
                                 </button>
                             </form>
                         @elseif($order->status === 'ON_DELIVERY')
                             <form method="POST" action="{{ route('courier.orders.advance', $order) }}">
                                 @csrf
                                 <button type="submit" class="w-full py-3 rounded-full bg-[#F97316] hover:bg-orange-600 text-white text-sm font-extrabold shadow">
-                                    3️⃣ Konfirmasi Tiba di Lokasi Pelanggan (ARRIVED_AT_CUSTOMER)
+                                    Konfirmasi Tiba
                                 </button>
                             </form>
                         @elseif($order->status === 'ARRIVED_AT_CUSTOMER')
                             <form method="POST" action="{{ route('courier.orders.advance', $order) }}" enctype="multipart/form-data" class="space-y-2.5 p-4 rounded-xl bg-emerald-50 border border-emerald-200">
                                 @csrf
-                                <label class="block text-xs font-extrabold text-emerald-900">📸 Bukti Foto Serah Terima ke Pelanggan</label>
+                                <label class="block text-xs font-extrabold text-emerald-900">Foto Serah Pesanan Sampai</label>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <input type="url" name="delivery_proof_photo"
                                            value="https://images.unsplash.com/photo-1580674285054-bed31e145f59?auto=format&fit=crop&w=600&q=80"
@@ -200,14 +169,14 @@
                                            class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs">
                                 </div>
                                 <button type="submit" class="w-full py-3 rounded-full bg-gofood-green hover:bg-gofood-green-dark text-white text-sm font-extrabold shadow">
-                                    4️⃣ Selesaikan Pengantaran + Split Settlement Otomatis (COMPLETED)
+                                    Selesaikan Pengantaran
                                 </button>
                             </form>
                         @endif
                     </div>
                 @empty
                     <div class="bg-white rounded-xl border border-slate-200 p-6 text-sm text-slate-500 text-center">
-                        Belum ada tugas pengantaran aktif. Pastikan status Anda ONLINE untuk menerima dispatch otomatis.
+                        Belum ada tugas pengantaran aktif. Pastikan status Anda ONLINE untuk menerima orderan otomatis.
                     </div>
                 @endforelse
             </div>

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Lacak Pesanan #' . $order->order_code . ' — AntarRasa')
+@section('title', 'Lacak Pesanan')
 
 @section('content')
 <div class="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6"
@@ -32,11 +32,7 @@
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-3">
             <div>
-                <h1 class="text-2xl font-extrabold text-slate-900">Pesanan #{{ $order->order_code }}</h1>
-                <p class="text-xs text-slate-500">
-                    Escrow: <span class="font-extrabold uppercase text-emerald-700" x-text="escrowStatus"></span>
-                    • Stream: <span class="font-semibold" :class="sseConnected ? 'text-emerald-600' : 'text-amber-600'" x-text="sseConnected ? 'SSE Live Aktif' : 'Sinkronisasi Polling'"></span>
-                </p>
+                <h1 class="text-2xl font-extrabold text-slate-900">Pesanan </h1>
             </div>
         </div>
         <span class="px-4 py-1.5 rounded-full text-xs font-bold"
@@ -52,14 +48,10 @@
             <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                        <h2 class="font-extrabold text-slate-900 text-base">Peta Pelacakan Kurir Real-Time</h2>
-                        <p class="text-xs text-slate-500">🏪 Restoran • 📍 Titik Antar • 🛵 Posisi GPS Kurir Live</p>
+                        <h2 class="font-extrabold text-slate-900 text-base">Peta Pesanan</h2>
+                        <p class="text-xs text-slate-500">🏪 Restoran <br>📍 Titik Antar <br>🛵 Posisi Kurir</p>
                     </div>
                     <template x-if="courier && courier.last_gps_at">
-                        <span class="text-[11px] font-bold px-2.5 py-1 rounded-full"
-                              :class="courier.gps_stale ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700'"
-                              x-text="courier.gps_stale ? `⚠️ Sinyal GPS kurir terputus sementara (terakhir ${courier.last_gps_at})` : `📡 GPS Kurir Live (${courier.last_gps_at})`">
-                        </span>
                     </template>
                 </div>
                 <div id="order-live-map" class="w-full h-64 rounded-xl border border-slate-200 bg-slate-50 z-0"></div>
@@ -215,31 +207,31 @@
                     </div>
                 @else
                     <div x-show="status === 'COMPLETED'" x-cloak class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
-                        <h2 class="font-extrabold text-slate-900">Beri Rating Terpisah (Restoran & Kurir)</h2>
+                        <h2 class="font-extrabold text-slate-900">Beri Rating </h2>
                         <form method="POST" action="{{ route('orders.review', $order) }}" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             @csrf
                             <div class="space-y-2 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                                <label class="block text-xs font-extrabold text-slate-800">🍽️ Rating Restoran ({{ $order->restaurant->name }})</label>
+                                <label class="block text-xs font-extrabold text-slate-800">Restoran {{ $order->restaurant->name }}</label>
                                 <select name="restaurant_rating" required class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold">
-                                    <option value="5">★★★★★ (5 - Sangat Puas)</option>
-                                    <option value="4">★★★★☆ (4 - Enak)</option>
-                                    <option value="3">★★★☆☆ (3 - Cukup)</option>
-                                    <option value="2">★★☆☆☆ (2 - Kurang)</option>
-                                    <option value="1">★☆☆☆☆ (1 - Kecewa)</option>
+                                    <option value="5">★★★★★ (Sangat Puas)</option>
+                                    <option value="4">★★★★☆ (Enak)</option>
+                                    <option value="3">★★★☆☆ (Cukup)</option>
+                                    <option value="2">★★☆☆☆ (Kurang)</option>
+                                    <option value="1">★☆☆☆☆ (Kecewa)</option>
                                 </select>
-                                <input type="text" name="restaurant_comment" placeholder="Komentar rasa / kemasan..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
+                                <input type="text" name="restaurant_comment" placeholder="kemasan rasa..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
                             </div>
 
                             <div class="space-y-2 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                                <label class="block text-xs font-extrabold text-slate-800">🛵 Rating Kurir Pengantar</label>
+                                <label class="block text-xs font-extrabold text-slate-800">Kurir Pengantar</label>
                                 <select name="courier_rating" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold">
-                                    <option value="5">★★★★★ (5 - Ramah & Cepat)</option>
-                                    <option value="4">★★★★☆ (4 - Baik)</option>
-                                    <option value="3">★★★☆☆ (3 - Cukup)</option>
-                                    <option value="2">★★☆☆☆ (2 - Lambat)</option>
-                                    <option value="1">★☆☆☆☆ (1 - Buruk)</option>
+                                    <option value="5">★★★★★ (Sangat Baik)</option>
+                                    <option value="4">★★★★☆ (Baik)</option>
+                                    <option value="3">★★★☆☆ (Cukup)</option>
+                                    <option value="2">★★☆☆☆ (Kurang)</option>
+                                    <option value="1">★☆☆☆☆ (Kecewa)</option>
                                 </select>
-                                <input type="text" name="courier_comment" placeholder="Komentar pelayanan kurir..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
+                                <input type="text" name="courier_comment" placeholder="Pelayanan kurir..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs">
                             </div>
 
                             <button type="submit" class="sm:col-span-2 py-2.5 rounded-full bg-gofood-green hover:bg-gofood-green-dark text-white text-xs font-extrabold">
@@ -258,11 +250,11 @@
                         <div class="flex items-center justify-between">
                             <div>
                                 <p class="font-bold text-sm text-slate-900">Ada kendala dengan pesananmu?</p>
-                                <p class="text-xs text-slate-500">Laporkan masalah ke Admin Backoffice untuk audit & pengajuan refund dana.</p>
+                                <p class="text-xs text-slate-500">Laporkan masalah ke Admin untuk pengajuan refund dana.</p>
                             </div>
                             <button type="button" @click="openReport = !openReport"
                                     class="px-4 py-2 rounded-full border border-red-300 text-red-600 hover:bg-red-50 text-xs font-extrabold">
-                                🚨 Lapor Masalah
+                                Lapor Masalah
                             </button>
                         </div>
 
@@ -279,7 +271,7 @@
                             <input type="url" name="evidence_photo" placeholder="URL Foto Bukti (opsional, http/https)"
                                    class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
                             <button type="submit" class="px-5 py-2 rounded-full bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold">
-                                Kirim Laporan Sengketa
+                                Kirim Laporan
                             </button>
                         </form>
                     </div>
@@ -297,11 +289,11 @@
                         <p class="font-extrabold text-slate-900 text-base" x-text="courier?.name"></p>
                         <p class="text-xs text-slate-600">
                             <span x-text="courier?.vehicle_plate || 'Motor'"></span>
-                            • ★ <span x-text="Number(courier?.rating || 5).toFixed(1)"></span>
+                            <br><span x-text="Number(courier?.rating || 5).toFixed(1)"></span>
                         </p>
                     </div>
                     <a :href="`tel:${courier?.phone}`" class="px-3.5 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
-                        📞 Telepon
+                        Telepon
                     </a>
                 </div>
             </div>
@@ -310,8 +302,7 @@
             <div class="bg-white rounded-2xl border border-slate-200 flex flex-col h-100">
                 <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
                     <div>
-                        <h3 class="font-extrabold text-sm text-slate-900">💬 Chat Pelanggan & Kurir</h3>
-                        <p class="text-[11px] text-slate-500" x-text="chatOpen ? 'Aktif real-time selama pengantaran' : '🔒 Chat otomatis terkunci'"></p>
+                        <h3 class="font-extrabold text-sm text-slate-900">Chat Pesanan</h3>
                     </div>
                     <span class="w-2.5 h-2.5 rounded-full" :class="chatOpen ? 'bg-emerald-500' : 'bg-slate-300'"></span>
                 </div>
@@ -319,7 +310,7 @@
                 <div id="order-chat-box" class="flex-1 overflow-y-auto p-4 space-y-2.5 bg-slate-50/50">
                     <template x-if="messages.length === 0">
                         <p class="text-xs text-slate-400 text-center py-10">
-                            Belum ada percakapan. Chat aktif segera setelah kurir ditugaskan dan terkunci otomatis saat pesanan selesai/batal.
+                            Belum ada percakapan. Chat aktif segera setelah kurir ditugaskan
                         </p>
                     </template>
                     <template x-for="msg in messages" :key="msg.id">
@@ -343,20 +334,6 @@
                         Kirim
                     </button>
                 </form>
-            </div>
-
-            {{-- Audit Trail Status Logs --}}
-            <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
-                <h3 class="font-extrabold text-sm text-slate-900">📋 Audit Log Transisi Status</h3>
-                <div class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
-                    <template x-for="log in statusLogs" :key="log.id">
-                        <div class="text-xs border-l-2 border-gofood-green pl-3 py-0.5">
-                            <p class="font-bold text-slate-800" x-text="`${log.old_status ? log.old_status + ' → ' : ''}${log.new_status}`"></p>
-                            <p class="text-slate-600" x-show="log.note" x-text="log.note"></p>
-                            <p class="text-[10px] text-slate-400" x-text="`${log.actor_role} • ${log.time}`"></p>
-                        </div>
-                    </template>
-                </div>
             </div>
         </div>
     </div>

@@ -44,7 +44,7 @@
 
     {{-- Live Dispatch Alert Banner --}}
     <div x-show="dispatchAlert" x-cloak class="rounded-2xl bg-emerald-50 border-2 border-emerald-500 p-4 flex flex-wrap items-center justify-between gap-3">
-        <p class="text-sm font-extrabold text-emerald-900">🔔 Tawaran order baru atau pembaruan status makanan siap diambil terdeteksi!</p>
+        <p class="text-sm font-extrabold text-emerald-900">🔔 Tawaran order Makanan</p>
         <a href="{{ route('courier.orders') }}" class="px-4 py-1.5 rounded-full bg-emerald-600 text-white text-xs font-extrabold">
             Buka Antrean Pesanan →
         </a>
@@ -53,15 +53,14 @@
     {{-- 1. Saldo (Align Items Center Fill) & Withdraw --}}
     <section id="saldo" class="scroll-mt-24 bg-white rounded-2xl border border-slate-200 p-6 space-y-6">
         <div class="w-full rounded-2xl bg-gofood-green text-white p-6 sm:p-8 flex flex-col items-center justify-center text-center space-y-2 shadow-xs">
-            <span class="px-3 py-1 rounded-full bg-white/20 text-white text-[11px] font-extrabold uppercase tracking-wide">Total Saldo Pendapatan Kurir</span>
             <p class="text-3xl sm:text-4xl font-extrabold" x-text="formatRp(walletBalance)">Rp {{ number_format($wallet->balance, 0, ',', '.') }}</p>
-            <p class="text-xs text-white/90">{{ $completedOrdersCount }} pengantaran selesai (Ongkir + Tip - Komisi Driver).</p>
+            <p class="text-xs text-white/90">Saldo yang dapat di tarik</p>
         </div>
 
         <form method="POST" action="{{ route('courier.withdraw') }}" class="max-w-xl mx-auto w-full space-y-3 pt-2">
             @csrf
             <div class="flex items-center justify-between">
-                <p class="text-sm font-extrabold text-slate-800">Tarik Pendapatan (Withdraw)</p>
+                <p class="text-sm font-extrabold text-slate-800">Tarik Pendapatan</p>
                 <a href="{{ route('settings.edit') }}" class="text-xs font-bold text-gofood-green hover:underline">Atur Penarikan Default</a>
             </div>
             <input type="number" name="amount" min="10000" placeholder="Nominal penarikan (min Rp 10.000)" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm">
@@ -85,7 +84,7 @@
                     <div class="py-2.5 flex items-center justify-between gap-2">
                         <div>
                             <p class="font-bold text-slate-800">{{ $wd->bank_name }} • {{ $wd->account_number }}</p>
-                            <p class="text-[11px] text-slate-500">{{ $wd->account_holder }} • {{ $wd->reference_code }} • {{ $wd->created_at?->format('d M Y H:i') }}</p>
+                            <p class="text-[11px] text-slate-500">{{ $wd->created_at?->format('d M Y H:i') }}</p>
                         </div>
                         <div class="text-right shrink-0">
                             <span class="font-extrabold text-red-600">-Rp {{ number_format($wd->amount, 0, ',', '.') }}</span>
