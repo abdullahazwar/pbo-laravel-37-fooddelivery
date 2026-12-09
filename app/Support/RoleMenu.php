@@ -145,6 +145,22 @@ class RoleMenu
                 'anchor' => null,
                 'icon_key' => 'complaints',
             ],
+            [
+                'key' => 'mitra',
+                'label' => 'Mitra & Promo',
+                'short_label' => 'Mitra',
+                'url' => route('admin.partners'),
+                'anchor' => null,
+                'icon_key' => 'partners',
+            ],
+            [
+                'key' => 'passwords',
+                'label' => 'Password Akun',
+                'short_label' => 'Password',
+                'url' => route('admin.passwords'),
+                'anchor' => null,
+                'icon_key' => 'lock',
+            ],
             $settingsItem,
         ];
     }
@@ -277,6 +293,20 @@ class RoleMenu
                 'url' => route('admin.complaints'),
                 'anchor' => null,
                 'icon_key' => 'complaints',
+            ],
+            [
+                'key' => 'mitra',
+                'label' => 'Mitra',
+                'url' => route('admin.partners'),
+                'anchor' => null,
+                'icon_key' => 'partners',
+            ],
+            [
+                'key' => 'passwords',
+                'label' => 'Password',
+                'url' => route('admin.passwords'),
+                'anchor' => null,
+                'icon_key' => 'lock',
             ],
             [
                 'key' => 'settings',

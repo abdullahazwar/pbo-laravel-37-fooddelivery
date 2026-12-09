@@ -13,11 +13,11 @@
         <div class="flex flex-wrap items-center gap-2.5">
             <a href="{{ route('home') }}"
                 class="px-5 py-2.5 rounded-full bg-gofood-green hover:bg-gofood-green-dark text-white text-xs sm:text-sm font-extrabold shadow transition">
-                🍽️ Pesan Makanan
+                Pesan Makanan
             </a>
             <a href="{{ route('settings.edit') }}"
                 class="px-4 py-2.5 rounded-full border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-bold transition">
-                ⚙️ Pengaturan
+                Pengaturan
             </a>
         </div>
     </div>

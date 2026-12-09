@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\PasswordManagementController as AdminPasswordManagementController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\Courier\DashboardController as CourierDashboardController;
@@ -42,6 +43,7 @@ Route::middleware('auth')->group(function (): void {
     Route::put('/settings/password', [SettingController::class, 'updatePassword'])->name('settings.password.update');
     Route::put('/settings/payment', [SettingController::class, 'updatePaymentMethod'])->name('settings.payment.update');
     Route::put('/settings/withdrawal', [SettingController::class, 'updateWithdrawal'])->name('settings.withdrawal.update');
+    Route::delete('/settings/account', [SettingController::class, 'destroyAccount'])->name('settings.account.destroy');
 
     Route::get('/orders/{order}', [OrderController::class, 'show'])->whereNumber('order')->name('orders.show');
     Route::get('/orders/{order}/status', [OrderController::class, 'statusJson'])->whereNumber('order')->name('orders.status');
@@ -111,6 +113,10 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/analytics', [AdminDashboardController::class, 'analyticsJson'])->name('analytics');
     Route::get('/orders', [AdminDashboardController::class, 'orders'])->name('orders');
     Route::get('/complaints', [AdminDashboardController::class, 'complaints'])->name('complaints');
+    Route::get('/mitra', [AdminDashboardController::class, 'partners'])->name('partners');
+    Route::get('/passwords', [AdminPasswordManagementController::class, 'index'])->name('passwords');
+    Route::put('/passwords/{user}', [AdminPasswordManagementController::class, 'reset'])->name('passwords.reset');
+    Route::delete('/users/{user}', [AdminPasswordManagementController::class, 'destroyUser'])->name('users.destroy');
     Route::get('/live', [AdminDashboardController::class, 'liveJson'])->name('live');
     Route::get('/stream', [AdminDashboardController::class, 'stream'])->name('stream');
     Route::post('/restaurants/{restaurant}/toggle-verify', [AdminDashboardController::class, 'toggleVerifyRestaurant'])->name('restaurants.toggle-verify');
@@ -119,7 +125,9 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('/couriers/{user}/toggle-suspend', [AdminDashboardController::class, 'toggleSuspendCourier'])->name('couriers.toggle-suspend');
     Route::post('/settings', [AdminDashboardController::class, 'updateSettings'])->name('settings.update');
     Route::post('/vouchers', [AdminDashboardController::class, 'storeVoucher'])->name('vouchers.store');
+    Route::put('/vouchers/{voucher}', [AdminDashboardController::class, 'updateVoucher'])->name('vouchers.update');
     Route::post('/vouchers/{voucher}/toggle', [AdminDashboardController::class, 'toggleVoucher'])->name('vouchers.toggle');
+    Route::delete('/vouchers/{voucher}', [AdminDashboardController::class, 'destroyVoucher'])->name('vouchers.destroy');
     Route::post('/disputes/{dispute}/resolve', [AdminDashboardController::class, 'resolveDispute'])->name('disputes.resolve');
     Route::post('/escrow/{order}/confirm', [AdminDashboardController::class, 'confirmEscrow'])->name('escrow.confirm');
     Route::post('/orders/{order}/cancel', [AdminDashboardController::class, 'cancelDispute'])->name('orders.cancel');

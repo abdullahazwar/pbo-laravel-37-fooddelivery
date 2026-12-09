@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>@yield('title', 'Cicipin macam-macam resto paling top — AntarRasa')</title>
     <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('favicon.png') }}">
     <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
@@ -11,10 +12,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous" referrerpolicy="no-referrer">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-    <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 </head>
 @php
     $sessionLocation = session('delivery_location', [
@@ -41,6 +42,7 @@
       @open-cart.window="cartOpen = true"
       @open-location-modal.window="locationModalOpen = true">
 
+    @unless(View::hasSection('hideChrome'))
     {{-- GoFood-style Clean White Sticky Navbar --}}
     <header class="sticky top-0 z-40 bg-white border-b border-[#EAEAEA]">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-17 flex items-center justify-between gap-3">
@@ -78,15 +80,26 @@
                     @endphp
                     <div class="relative hidden md:block" x-data="{ open: false }">
                         <button type="button" @click="open = !open"
-                                class="flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-full border border-[#E8E8E8] hover:border-gofood-green bg-white transition">
-                            <span class="w-7 h-7 rounded-full bg-[#E8F5E9] text-gofood-green font-extrabold text-xs flex items-center justify-center uppercase">
-                                {{ substr($currentUser->name, 0, 1) }}
+                                title="{{ $currentUser->name }} ({{ $dropdownRoleLabel }})"
+                                aria-label="Menu Navigasi Profil {{ $currentUser->name }}"
+                                :aria-expanded="open"
+                                class="flex items-center gap-2 pl-1.5 pr-2.5 py-1.5 rounded-full border border-[#E8E8E8] hover:border-gofood-green bg-white transition cursor-pointer">
+                            <span class="w-7 h-7 rounded-full bg-[#E8F5E9] text-gofood-green flex items-center justify-center shrink-0">
+                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M12 12a4.25 4.25 0 100-8.5 4.25 4.25 0 000 8.5zm0 2c-4.14 0-7.5 2.01-7.5 4.5V20a.5.5 0 00.5.5h14a.5.5 0 00.5-.5v-1.5c0-2.49-3.36-4.5-7.5-4.5z"/>
+                                </svg>
                             </span>
-                            <span class="text-sm font-bold text-gofood-ink max-w-27.5 truncate">{{ $currentUser->name }}</span>
+                            <svg class="w-4 h-4 text-gofood-ink shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+                            </svg>
                         </button>
 
                         <div x-show="open" x-cloak @click.outside="open = false"
                              class="absolute right-0 mt-2 w-64 rounded-2xl bg-white shadow-xl border border-[#EAEAEA] overflow-hidden z-50">
+                            <div class="px-4 py-2.5 border-b border-[#F2F2F2] bg-[#FAFAFA] flex items-center justify-between gap-2">
+                                <span class="text-xs font-extrabold text-gofood-ink truncate">{{ $currentUser->name }}</span>
+                                <span class="px-2 py-0.5 rounded-full bg-[#E8F5E9] text-gofood-green text-[10px] font-extrabold shrink-0">{{ $dropdownRoleLabel }}</span>
+                            </div>
                             <nav aria-label="Navigasi Profil" class="p-2 space-y-1">
                                 @foreach($dropdownMenuItems as $menuItem)
                                     @if(($menuItem['action'] ?? null) === 'open-cart')
@@ -111,6 +124,8 @@
                                                 'dashboard' => request()->routeIs($ownDashboardRoute),
                                                 'pesanan' => request()->routeIs('merchant.orders') || request()->routeIs('courier.orders') || request()->routeIs('admin.orders'),
                                                 'keluhan' => request()->routeIs('admin.complaints'),
+                                                'mitra' => request()->routeIs('admin.partners'),
+                                                'passwords' => request()->routeIs('admin.passwords'),
                                                 'menu' => request()->routeIs('merchant.menus'),
                                                 'history' => request()->routeIs('orders.index'),
                                                 'settings' => request()->routeIs('settings.*'),
@@ -141,6 +156,7 @@
             </div>
         </div>
     </header>
+    @endunless
 
     {{-- Flash Messages --}}
     @if(session('success') || session('error'))
@@ -159,12 +175,14 @@
     @endif
 
     {{-- Main Content --}}
-    <main class="flex-1 min-w-0 w-full pb-20 md:pb-0">
+    <main class="{{ View::hasSection('hideChrome') ? 'flex-1 min-w-0 w-full' : 'flex-1 min-w-0 w-full pb-20 md:pb-0' }}">
         @yield('content')
     </main>
 
+    @unless(View::hasSection('hideChrome'))
     {{-- Gojek-style Mobile Sticky Bottom Navigation Panel --}}
     <x-mobile-bottom-nav />
+    @endunless
 
     @if($showCart)
         {{-- Slide-Over Cart Drawer --}}

@@ -677,14 +677,24 @@ class FoodDeliveryTest extends TestCase
             ])
             ->assertDontSee('Riwayat Pesanan');
 
-        // Logout confirmation modal is inside Setting page for every role
-        foreach ([$customer, $courier, $merchant, $admin] as $actor) {
+        // Logout confirmation modal is inside Setting page for every role; Hapus Akun only for non-admin
+        foreach ([$customer, $courier, $merchant] as $actor) {
             $this->actingAs($actor)->get('/settings')
                 ->assertOk()
                 ->assertSee('Keluar dari Akun')
                 ->assertSee('Yakin ingin keluar dari akun?')
-                ->assertSee('Ya, Keluar Sekarang');
+                ->assertSee('Ya, Keluar Sekarang')
+                ->assertSee('Hapus Akun Permanen');
         }
+
+        $this->actingAs($admin)->get('/settings')
+            ->assertOk()
+            ->assertSee('Keluar dari Akun')
+            ->assertDontSee('Hapus Akun Permanen');
+
+        $this->actingAs($admin)->delete('/settings/account', [
+            'current_password' => 'password',
+        ])->assertForbidden();
 
         // Settings: change password (rejects wrong current password, accepts valid update)
         $this->actingAs($customer)
@@ -1054,19 +1064,89 @@ class FoodDeliveryTest extends TestCase
         $this->assertSame(Order::STATUS_COMPLETED, $releaseOrder->fresh()->status);
         $this->assertSame(Order::ESCROW_SETTLED, $releaseOrder->fresh()->escrow_status);
 
-        // 6. Admin Settings page contains Ganti Password, Manajemen Mitra & Kurir, and Keluar dari Akun
+        // 6. Admin Settings page contains Ganti Password and Keluar dari Akun, while Mitra & Promo lives on /admin/mitra
         $this->actingAs($admin)
             ->get('/settings')
             ->assertOk()
             ->assertSee('Ganti Password')
-            ->assertSee('Manajemen & Verifikasi Mitra Restoran', false)
-            ->assertSee('Manajemen & Verifikasi Mitra Kurir', false)
             ->assertSee('Keluar dari Akun');
 
-        // 7. RBAC: non-admin cannot access new admin endpoints or admin partner management in /settings
+        $this->actingAs($admin)
+            ->get('/admin/mitra')
+            ->assertOk()
+            ->assertSee('Manajemen & Verifikasi Mitra Restoran', false)
+            ->assertSee('Manajemen & Verifikasi Mitra Kurir', false)
+            ->assertSee('Manajemen Promo & Diskon', false)
+            ->assertSee('Pengaturan Tarif Ongkir, Komisi & Timer', false);
+
+        // Admin can reset forgotten password for Customer, Merchant, and Courier (and cannot reset Admin)
+        $this->actingAs($admin)
+            ->get('/admin/passwords')
+            ->assertOk()
+            ->assertSee('Manajemen Password Akun (Lupa Password)', false)
+            ->assertSee($customer->email)
+            ->assertSee($merchant->email)
+            ->assertSee($courier->email);
+
+        $this->actingAs($admin)
+            ->put("/admin/passwords/{$courier->id}", [
+                'new_password' => 'KurirBaru123',
+                'new_password_confirmation' => 'KurirBaru123',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('KurirBaru123', $courier->fresh()->password));
+
+        $this->actingAs($admin)
+            ->put("/admin/passwords/{$admin->id}", [
+                'new_password' => 'AdminBaru123',
+                'new_password_confirmation' => 'AdminBaru123',
+            ])
+            ->assertForbidden();
+
+        // Admin can create, edit, and delete promo voucher
+        $this->actingAs($admin)
+            ->post('/admin/vouchers', [
+                'code' => 'PROMO10',
+                'title' => 'Diskon Sepuluh Persen',
+                'discount_type' => 'percentage',
+                'discount_value' => 10,
+                'max_discount' => 15000,
+                'min_order' => 20000,
+                'quota' => 50,
+            ])
+            ->assertRedirect();
+
+        $createdVoucher = Voucher::where('code', 'PROMO10')->firstOrFail();
+
+        $this->actingAs($admin)
+            ->put("/admin/vouchers/{$createdVoucher->id}", [
+                'code' => 'PROMO20',
+                'title' => 'Diskon Dua Puluh Ribu',
+                'discount_type' => 'fixed',
+                'discount_value' => 20000,
+                'min_order' => 30000,
+                'quota' => 25,
+            ])
+            ->assertRedirect();
+
+        $this->assertSame('PROMO20', $createdVoucher->fresh()->code);
+        $this->assertSame(20000, $createdVoucher->fresh()->discount_value);
+
+        $this->actingAs($admin)
+            ->delete("/admin/vouchers/{$createdVoucher->id}")
+            ->assertRedirect();
+
+        $this->assertNull(Voucher::find($createdVoucher->id));
+
+        // 7. RBAC: non-admin cannot access admin endpoints
         foreach ([$customer, $merchant, $courier] as $nonAdmin) {
             $this->actingAs($nonAdmin)->get('/admin/orders')->assertForbidden();
             $this->actingAs($nonAdmin)->get('/admin/complaints')->assertForbidden();
+            $this->actingAs($nonAdmin)->get('/admin/mitra')->assertForbidden();
+            $this->actingAs($nonAdmin)->get('/admin/passwords')->assertForbidden();
+            $this->actingAs($nonAdmin)->delete("/admin/users/{$customer->id}")->assertForbidden();
             $this->actingAs($nonAdmin)->getJson('/admin/analytics')->assertForbidden();
             $this->actingAs($nonAdmin)->get('/settings')
                 ->assertOk()

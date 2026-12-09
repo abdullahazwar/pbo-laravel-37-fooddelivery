@@ -59,17 +59,17 @@
 
             @foreach($menuItems as $item)
                 <a href="{{ $item['url'] }}"
-                   @click="handleNavClick($event, @js($item['key']), @js($item['anchor']))"
-                   :class="currentKey === @js($item['key'])
-                       ? 'text-gofood-green'
-                       : 'text-gofood-muted hover:text-gofood-ink'"
-                   class="relative flex flex-col items-center justify-center py-2.5 px-3 transition">
+                    @click="handleNavClick($event, @js($item['key']), @js($item['anchor']))"
+                    :class="currentKey === @js($item['key'])
+                    ? 'text-gofood-green'
+                    : 'text-gofood-muted hover:text-gofood-ink'"
+                    class="relative flex flex-col items-center justify-center py-2.5 px-3 transition">
                     <span x-show="currentKey === @js($item['key'])"
-                          x-cloak
-                          class="absolute top-0 w-10 h-0.75 rounded-b-full bg-gofood-green"></span>
+                        x-cloak
+                        class="absolute top-0 w-10 h-0.75 rounded-b-full bg-gofood-green"></span>
                     <x-nav-icon :name="$item['icon_key']" class="w-5 h-5" />
                     <span :class="currentKey === @js($item['key']) ? 'font-extrabold' : 'font-semibold'"
-                          class="text-xs mt-1 leading-none">
+                        class="text-xs mt-1 leading-none">
                         {{ $item['label'] }}
                     </span>
                 </a>

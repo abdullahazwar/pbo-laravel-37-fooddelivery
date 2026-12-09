@@ -20,6 +20,7 @@ use App\Services\PlatformConfigService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -115,6 +116,38 @@ class DashboardController extends Controller
                 'active_orders' => Order::whereIn('status', Order::ACTIVE_STATUSES)->count(),
                 'completed_orders' => Order::where('status', Order::STATUS_COMPLETED)->count(),
                 'cancelled_orders' => Order::whereIn('status', Order::CANCELLED_STATUSES)->count(),
+            ],
+        ]);
+    }
+
+    public function partners(): View
+    {
+        $restaurants = Restaurant::with('owner.wallet')->latest()->get();
+        $couriers = User::with('wallet')->where('role', User::ROLE_COURIER)->latest()->get();
+        $vouchers = Voucher::latest()->get();
+
+        return view('admin.partners', [
+            'restaurants' => $restaurants,
+            'couriers' => $couriers,
+            'vouchers' => $vouchers,
+            'adminSettings' => [
+                'base_fee' => $this->configService->getBaseFee(),
+                'per_km_fee' => $this->configService->getPerKmFee(),
+                'max_radius_km' => $this->configService->getMaxRadiusKm(),
+                'service_fee' => $this->configService->getServiceFee(),
+                'merchant_commission_percent' => $this->configService->getMerchantCommissionPercent(),
+                'driver_commission_percent' => $this->configService->getDriverCommissionPercent(),
+                'merchant_accept_timeout_sec' => $this->configService->getMerchantAcceptTimeoutSec(),
+                'driver_offer_timeout_sec' => $this->configService->getDriverOfferTimeoutSec(),
+            ],
+            'stats' => [
+                'restaurants_total' => $restaurants->count(),
+                'restaurants_verified' => $restaurants->where('is_verified', true)->count(),
+                'couriers_total' => $couriers->count(),
+                'couriers_verified' => $couriers->where('is_verified', true)->count(),
+                'couriers_online' => $couriers->where('is_online', true)->count(),
+                'vouchers_total' => $vouchers->count(),
+                'vouchers_active' => $vouchers->where('is_active', true)->count(),
             ],
         ]);
     }
@@ -253,21 +286,29 @@ class DashboardController extends Controller
 
     public function storeVoucher(Request $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'code' => ['required', 'string', 'max:40', 'alpha_dash', 'unique:vouchers,code'],
-            'title' => ['required', 'string', 'max:120'],
-            'discount_type' => ['required', 'in:fixed,percentage'],
-            'discount_value' => ['required', 'integer', 'min:1'],
-            'max_discount' => ['nullable', 'integer', 'min:0'],
-            'min_order' => ['required', 'integer', 'min:0'],
-            'quota' => ['required', 'integer', 'min:1'],
-        ]);
-
+        $validated = $this->validateVoucherPayload($request);
         $validated['code'] = strtoupper($validated['code']);
+        $validated['max_discount'] = $validated['discount_type'] === Voucher::TYPE_PERCENTAGE
+            ? ($validated['max_discount'] ?? null)
+            : null;
         $validated['is_active'] = true;
+
         Voucher::create($validated);
 
         return back()->with('success', "Voucher promo {$validated['code']} berhasil diterbitkan!");
+    }
+
+    public function updateVoucher(Request $request, Voucher $voucher): RedirectResponse
+    {
+        $validated = $this->validateVoucherPayload($request, $voucher);
+        $validated['code'] = strtoupper($validated['code']);
+        $validated['max_discount'] = $validated['discount_type'] === Voucher::TYPE_PERCENTAGE
+            ? ($validated['max_discount'] ?? null)
+            : null;
+
+        $voucher->update($validated);
+
+        return back()->with('success', "Voucher promo {$voucher->code} berhasil diperbarui.");
     }
 
     public function toggleVoucher(Voucher $voucher): RedirectResponse
@@ -275,6 +316,41 @@ class DashboardController extends Controller
         $voucher->update(['is_active' => ! $voucher->is_active]);
 
         return back()->with('success', "Status voucher {$voucher->code} diubah menjadi ".($voucher->is_active ? 'Aktif' : 'Nonaktif').'.');
+    }
+
+    public function destroyVoucher(Voucher $voucher): RedirectResponse
+    {
+        $code = $voucher->code;
+        $voucher->delete();
+
+        return back()->with('success', "Voucher promo {$code} berhasil dihapus.");
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validateVoucherPayload(Request $request, ?Voucher $ignore = null): array
+    {
+        $codeRule = Rule::unique('vouchers', 'code');
+        if ($ignore) {
+            $codeRule->ignore($ignore->id);
+        }
+
+        return $request->validate([
+            'code' => ['required', 'string', 'max:40', 'alpha_dash', $codeRule],
+            'title' => ['required', 'string', 'max:120'],
+            'discount_type' => ['required', 'in:fixed,percentage'],
+            'discount_value' => [
+                'required',
+                'integer',
+                'min:1',
+                Rule::when($request->input('discount_type') === Voucher::TYPE_PERCENTAGE, ['max:100']),
+            ],
+            'max_discount' => ['nullable', 'integer', 'min:0'],
+            'min_order' => ['required', 'integer', 'min:0'],
+            'quota' => ['required', 'integer', 'min:1'],
+            'expires_at' => ['nullable', 'date'],
+        ]);
     }
 
     public function resolveDispute(Request $request, Dispute $dispute): RedirectResponse

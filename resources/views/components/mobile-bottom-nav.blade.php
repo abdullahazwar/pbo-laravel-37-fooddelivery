@@ -6,6 +6,8 @@
     $isOrders = request()->routeIs('orders.index');
     $isMitraOrders = request()->routeIs('merchant.orders') || request()->routeIs('courier.orders') || request()->routeIs('admin.orders');
     $isAdminComplaints = request()->routeIs('admin.complaints');
+    $isAdminPartners = request()->routeIs('admin.partners');
+    $isAdminPasswords = request()->routeIs('admin.passwords');
     $isMerchantMenus = request()->routeIs('merchant.menus');
     $isSettings = request()->routeIs('settings.*');
 
@@ -14,6 +16,8 @@
         $isOrders => 'history',
         $isMitraOrders => 'pesanan',
         $isAdminComplaints => 'keluhan',
+        $isAdminPartners => 'mitra',
+        $isAdminPasswords => 'passwords',
         $isMerchantMenus => 'menu',
         $isSettings => 'settings',
         $isDashboard => 'dashboard',
@@ -27,6 +31,7 @@
     $mobileGridCols = match (count($mobileItems)) {
         3 => 'grid-cols-3',
         5 => 'grid-cols-5',
+        6 => 'grid-cols-6',
         default => 'grid-cols-4',
     };
 @endphp

@@ -39,3 +39,35 @@ body {
 [x-cloak] {
     display: none !important;
 }
+
+.auth-glide-panel {
+    will-change: transform;
+}
+
+@media (min-width: 1024px) {
+    .auth-stage .auth-glide-panel {
+        transition: transform 640ms cubic-bezier(0.65, 0, 0.35, 1);
+    }
+
+    .auth-stage.is-login .auth-hero {
+        transform: translate3d(0%, 0, 0);
+    }
+
+    .auth-stage.is-login .auth-form {
+        transform: translate3d(100%, 0, 0);
+    }
+
+    .auth-stage.is-register .auth-hero {
+        transform: translate3d(100%, 0, 0);
+    }
+
+    .auth-stage.is-register .auth-form {
+        transform: translate3d(0%, 0, 0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .auth-stage .auth-glide-panel {
+        transition: none !important;
+    }
+}
