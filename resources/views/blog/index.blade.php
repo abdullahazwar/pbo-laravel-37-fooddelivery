@@ -60,14 +60,6 @@
                                 <p class="text-[11px] text-white/60">Daftarkan usaha kuliner</p>
                             </div>
                         </a>
-                        <a href="{{ route('register') }}"
-                           class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-white/10 transition">
-                            <span class="w-8 h-8 rounded-xl bg-white/10 text-white flex items-center justify-center text-sm shrink-0">👤</span>
-                            <div>
-                                <p class="text-xs font-extrabold text-white">Pelanggan</p>
-                                <p class="text-[11px] text-white/60">Buat akun pemesan</p>
-                            </div>
-                        </a>
                     </div>
                 </div>
             </div>
@@ -252,63 +244,17 @@
         <div class="pointer-events-none absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-gofood-green/20 blur-3xl"></div>
 
         <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-24 sm:pt-14 sm:pb-28">
-            {{-- Breadcrumb Badge --}}
-            <div class="mb-6">
-                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-bold text-white/90">
-                    <span class="w-2 h-2 rounded-full bg-gofood-red"></span>
-                    <span>AntarRasa Blog &amp; Ekosistem Mitra</span>
-                </div>
-            </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
                 <div class="lg:col-span-7 space-y-5">
                     <h1 class="text-3xl sm:text-5xl lg:text-[52px] font-extrabold tracking-tight leading-[1.1]">
                         Solusi kuliner harian &amp; peluang tumbuh untuk
-                        <span class="text-[#86EFAC]">Mitra Kurir</span> dan
-                        <span class="text-[#FCA5A5]">Mitra Restoran</span>.
+                        <span>Mitra Kurir</span> dan
+                        <span>Mitra Restoran</span>.
                     </h1>
                     <p class="text-sm sm:text-base text-white/80 max-w-2xl leading-relaxed font-medium">
-                        Layaknya ekosistem pesan-antar modern, AntarRasa menghubungkan pelanggan lapar dengan ratusan menu pilihan lokal, dukungan pembayaran digital hingga COD, serta sistem pengantaran transparan bagi mitra.
+                        Layaknya ekosistem pesan antar modern, AntarRasa menghubungkan pelanggan lapar dengan ratusan menu pilihan lokal, dukungan pembayaran digital hingga COD, serta sistem pengantaran transparan bagi mitra.
                     </p>
-                    <div class="flex flex-wrap items-center gap-3 pt-2">
-                        <a href="#gabung-mitra"
-                           class="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-gofood-green hover:bg-gofood-green-dark text-white font-extrabold text-sm shadow-lg transition">
-                            <span>Daftar Kurir / Mitra Sekarang</span>
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
-                            </svg>
-                        </a>
-                        <a href="{{ route('home') }}"
-                           class="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-white font-extrabold text-sm transition">
-                            <span>Jelajahi Katalog Resto</span>
-                        </a>
-                    </div>
-                </div>
-
-                {{-- Right Visual Highlight Card (GoFood App Preview Vibe) --}}
-                <div class="lg:col-span-5 hidden lg:block">
-                    <div class="relative rounded-3xl overflow-hidden border border-white/15 bg-white/5 backdrop-blur-xs p-5 shadow-2xl space-y-4">
-                        <div class="relative aspect-16/10 rounded-2xl overflow-hidden">
-                            <img src="https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=900&q=80"
-                                 alt="Suasana Mitra Kuliner AntarRasa"
-                                 class="w-full h-full object-cover">
-                            <span class="absolute top-3 left-3 px-3 py-1 rounded-full bg-gofood-red text-white text-[11px] font-extrabold shadow-sm">
-                                Ongkir Hemat Mulai Rp4.000
-                            </span>
-                        </div>
-                        <div class="grid grid-cols-2 gap-3">
-                            <div class="rounded-2xl bg-white/10 border border-white/10 p-3.5">
-                                <p class="text-[11px] font-bold uppercase tracking-wide text-[#86EFAC]">Mitra Kurir</p>
-                                <p class="text-sm font-extrabold text-white mt-1">Jam Kerja Fleksibel</p>
-                                <p class="text-[11px] text-white/70 mt-0.5">Terima order terdekat &amp; cairkan saldo kapan saja.</p>
-                            </div>
-                            <div class="rounded-2xl bg-white/10 border border-white/10 p-3.5">
-                                <p class="text-[11px] font-bold uppercase tracking-wide text-[#FCA5A5]">Mitra Restoran</p>
-                                <p class="text-sm font-extrabold text-white mt-1">Kelola Menu Mudah</p>
-                                <p class="text-[11px] text-white/70 mt-0.5">Atur stok, varian, dan jam buka secara real-time.</p>
-                            </div>
-                        </div>
-                    </div>
                 </div>
             </div>
         </div>
@@ -318,25 +264,21 @@
     <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-12 relative z-20">
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="bg-white rounded-3xl border border-[#EAEAEA] shadow-lg p-5 sm:p-6">
-                <span class="w-10 h-10 rounded-2xl bg-red-50 text-gofood-red flex items-center justify-center text-lg font-extrabold">🍽️</span>
                 <p class="mt-3 text-2xl sm:text-3xl font-extrabold text-gofood-ink">{{ $stats['restaurants'] }}+</p>
                 <p class="text-xs sm:text-sm font-bold text-gofood-ink mt-0.5">Restoran Terverifikasi</p>
                 <p class="text-[11px] text-gofood-muted mt-1">Mitra kuliner lokal siap melayani pesanan harian.</p>
             </div>
             <div class="bg-white rounded-3xl border border-[#EAEAEA] shadow-lg p-5 sm:p-6">
-                <span class="w-10 h-10 rounded-2xl bg-[#E8F5E9] text-gofood-green flex items-center justify-center text-lg font-extrabold">🔥</span>
                 <p class="mt-3 text-2xl sm:text-3xl font-extrabold text-gofood-ink">{{ $stats['menus'] }}+</p>
                 <p class="text-xs sm:text-sm font-bold text-gofood-ink mt-0.5">Pilihan Menu Tersedia</p>
                 <p class="text-[11px] text-gofood-muted mt-1">Tersebar di {{ $stats['categories'] }} kategori masakan favorit.</p>
             </div>
             <div class="bg-white rounded-3xl border border-[#EAEAEA] shadow-lg p-5 sm:p-6">
-                <span class="w-10 h-10 rounded-2xl bg-[#E8F5E9] text-gofood-green flex items-center justify-center text-lg font-extrabold">🛵</span>
                 <p class="mt-3 text-2xl sm:text-3xl font-extrabold text-gofood-ink">{{ $stats['couriers'] }}+</p>
                 <p class="text-xs sm:text-sm font-bold text-gofood-ink mt-0.5">Mitra Kurir Aktif</p>
                 <p class="text-[11px] text-gofood-muted mt-1">Dilengkapi pemetaan rute &amp; pelacakan GPS langsung.</p>
             </div>
             <div class="bg-white rounded-3xl border border-[#EAEAEA] shadow-lg p-5 sm:p-6">
-                <span class="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg font-extrabold">🛡️</span>
                 <p class="mt-3 text-2xl sm:text-3xl font-extrabold text-gofood-ink">100%</p>
                 <p class="text-xs sm:text-sm font-bold text-gofood-ink mt-0.5">Transaksi Terlindungi</p>
                 <p class="text-[11px] text-gofood-muted mt-1">Mendukung AntarPay, QRIS, Virtual Account, &amp; COD.</p>
@@ -349,33 +291,27 @@
         {{-- 3. GoFood Value Proposition Section ("Kenapa AntarRasa?") --}}
         <section id="keunggulan" class="scroll-mt-24 space-y-8">
             <div class="max-w-2xl">
-                <span class="inline-flex items-center px-3 py-1 rounded-full bg-[#E8F5E9] text-gofood-green-dark text-xs font-extrabold">
-                    Kenapa AntarRasa?
-                </span>
                 <h2 class="mt-3 text-2xl sm:text-4xl font-extrabold text-gofood-ink tracking-tight">
-                    Dirancang untuk kenyamanan pelanggan sekaligus pertumbuhan mitra.
+                    Kenapa AntarRasa?
                 </h2>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div class="rounded-3xl bg-[#F7F7F7] border border-[#EAEAEA] p-6 sm:p-7 space-y-4 hover:shadow-md transition">
-                    <div class="w-12 h-12 rounded-2xl bg-gofood-green text-white flex items-center justify-center text-xl shadow-xs">🏷️</div>
                     <h3 class="text-lg font-extrabold text-gofood-ink">Ongkir Hemat &amp; Transparan</h3>
                     <p class="text-sm text-gofood-muted leading-relaxed">
-                        Tarif ongkir dihitung otomatis berdasarkan jarak peta aktual dari restoran ke lokasimu. Tambah voucher promo langsung di keranjang tanpa biaya tersembunyi.
+                        Tarif ongkir dihitung otomatis berdasarkan jarak peta dari restoran ke lokasimu. Tambah voucher promo langsung di keranjang tanpa biaya tersembunyi.
                     </p>
                 </div>
 
                 <div class="rounded-3xl bg-[#F7F7F7] border border-[#EAEAEA] p-6 sm:p-7 space-y-4 hover:shadow-md transition">
-                    <div class="w-12 h-12 rounded-2xl bg-gofood-red text-white flex items-center justify-center text-xl shadow-xs">🍜</div>
-                    <h3 class="text-lg font-extrabold text-gofood-ink">Aneka Kuliner &amp; Stok Real-Time</h3>
+                    <h3 class="text-lg font-extrabold text-gofood-ink">Aneka Kuliner</h3>
                     <p class="text-sm text-gofood-muted leading-relaxed">
-                        Mulai dari ayam geprek, mie bakso, kopi susu, hingga makanan sehat. Status buka-tutup resto dan stok menu diperbarui langsung oleh mitra.
+                        Mulai dari ayam geprek, mie bakso, kopi susu, dan makanan sehat
                     </p>
                 </div>
 
                 <div class="rounded-3xl bg-[#F7F7F7] border border-[#EAEAEA] p-6 sm:p-7 space-y-4 hover:shadow-md transition">
-                    <div class="w-12 h-12 rounded-2xl bg-[#101820] text-white flex items-center justify-center text-xl shadow-xs">📍</div>
                     <h3 class="text-lg font-extrabold text-gofood-ink">Pelacakan Kurir &amp; Chat Langsung</h3>
                     <p class="text-sm text-gofood-muted leading-relaxed">
                         Pantau setiap status pesanan dari dapur restoran hingga depan pintu, lengkap dengan peta posisi kurir dan obrolan dalam aplikasi.
@@ -388,16 +324,10 @@
         <section id="cara-pesan" class="scroll-mt-24 rounded-4xl bg-[#F7F7F7] border border-[#EAEAEA] p-6 sm:p-10 lg:p-12">
             <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
                 <div>
-                    <span class="inline-flex items-center px-3 py-1 rounded-full bg-white border border-[#E2E2E2] text-gofood-green-dark text-xs font-extrabold">
-                        Panduan Singkat
-                    </span>
                     <h2 class="mt-3 text-2xl sm:text-4xl font-extrabold text-gofood-ink tracking-tight">
-                        Cara pesan makanan di AntarRasa
+                        Cara pesan
                     </h2>
                 </div>
-                <p class="text-xs sm:text-sm text-gofood-muted max-w-md">
-                    Klik setiap langkah di bawah untuk melihat alur pemesanan dari memilih restoran hingga makanan tiba di rumahmu.
-                </p>
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
@@ -410,9 +340,6 @@
                                     ? 'bg-white border-gofood-green shadow-md ring-1 ring-gofood-green/30'
                                     : 'bg-white/60 border-[#E8E8E8] hover:bg-white'"
                                 class="w-full text-left rounded-2xl border p-4 transition flex items-start gap-4 cursor-pointer">
-                            <span :class="activeStep === step.num ? 'bg-gofood-green text-white' : 'bg-[#EAEAEA] text-gofood-ink'"
-                                  class="w-9 h-9 rounded-full font-extrabold text-sm flex items-center justify-center shrink-0 transition"
-                                  x-text="step.num"></span>
                             <div class="min-w-0 flex-1">
                                 <h3 class="font-extrabold text-sm sm:text-base text-gofood-ink" x-text="step.title"></h3>
                                 <p x-show="activeStep === step.num"
@@ -435,20 +362,9 @@
                             <div class="relative aspect-16/10 bg-[#101820] overflow-hidden">
                                 <img :src="step.image" :alt="step.title" class="w-full h-full object-cover">
                                 <div class="absolute inset-0 bg-linear-to-t from-black/75 via-black/20 to-transparent"></div>
-                                <span class="absolute top-4 left-4 px-3 py-1 rounded-full bg-gofood-green text-white text-xs font-extrabold shadow-sm"
-                                      x-text="`Langkah ${step.num} dari 5`"></span>
                                 <div class="absolute bottom-4 left-4 right-4 text-white">
-                                    <span class="inline-block px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-xs text-[11px] font-bold mb-1.5"
-                                          x-text="step.tag"></span>
                                     <h4 class="text-lg sm:text-xl font-extrabold" x-text="step.title"></h4>
                                 </div>
-                            </div>
-                            <div class="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                                <p class="text-sm text-gofood-muted leading-relaxed" x-text="step.desc"></p>
-                                <a href="{{ route('home') }}#katalog-resto"
-                                   class="shrink-0 inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-gofood-green hover:bg-gofood-green-dark text-white text-xs font-extrabold transition">
-                                    Coba Pesan →
-                                </a>
                             </div>
                         </div>
                     </template>
@@ -459,14 +375,11 @@
         {{-- 5. DEDICATED PARTNER PORTAL: GABUNG MITRA KURIR & MITRA RESTORAN --}}
         <section id="gabung-mitra" class="scroll-mt-24 space-y-10">
             <div class="text-center max-w-3xl mx-auto space-y-3">
-                <span class="inline-flex items-center px-3.5 py-1 rounded-full bg-[#E8F5E9] text-gofood-green-dark text-xs font-extrabold">
-                    Gabung Bersama Kami
-                </span>
                 <h2 class="text-3xl sm:text-4xl font-extrabold text-gofood-ink tracking-tight">
-                    Pendaftaran Mitra Kurir &amp; Mitra Restoran
+                    Gabung Bersama Kami
                 </h2>
                 <p class="text-sm sm:text-base text-gofood-muted leading-relaxed">
-                    Seluruh pendaftaran Mitra Kurir dan Mitra Restoran AntarRasa kini terpusat di halaman ini. Pilih peran kemitraan yang sesuai dengan tujuanmu dan mulai dalam hitungan menit.
+                    Pilih peran kemitraan yang sesuai dengan tujuanmu dan mulai dalam hitungan menit
                 </p>
             </div>
 
@@ -477,10 +390,6 @@
                      :class="partnerRole === 'courier' ? 'ring-2 ring-gofood-green border-gofood-green' : 'border-[#EAEAEA]'"
                      class="rounded-3xl bg-white border shadow-sm hover:shadow-lg transition p-6 sm:p-8 flex flex-col justify-between gap-6">
                     <div class="space-y-4">
-                        <div class="flex items-center justify-between gap-3">
-                            <span class="w-13 h-13 rounded-2xl bg-[#E8F5E9] text-gofood-green text-2xl flex items-center justify-center">🛵</span>
-                            <span class="px-3 py-1 rounded-full bg-[#E8F5E9] text-gofood-green-dark text-xs font-extrabold">Mitra Kurir</span>
-                        </div>
                         <div>
                             <h3 class="text-2xl font-extrabold text-gofood-ink">Gabung jadi Mitra Kurir AntarRasa</h3>
                             <p class="text-sm text-gofood-muted mt-1.5 leading-relaxed">
@@ -511,13 +420,9 @@
 
                 {{-- Card 2: Mitra Restoran --}}
                 <div id="daftar-mitra"
-                     :class="partnerRole === 'merchant' ? 'ring-2 ring-gofood-red border-gofood-red' : 'border-[#EAEAEA]'"
+                     :class="partnerRole === 'courier' ? 'ring-2 ring-gofood-green border-gofood-green' : 'border-[#EAEAEA]'"
                      class="rounded-3xl bg-white border shadow-sm hover:shadow-lg transition p-6 sm:p-8 flex flex-col justify-between gap-6">
                     <div class="space-y-4">
-                        <div class="flex items-center justify-between gap-3">
-                            <span class="w-13 h-13 rounded-2xl bg-red-50 text-gofood-red text-2xl flex items-center justify-center">🏪</span>
-                            <span class="px-3 py-1 rounded-full bg-red-50 text-gofood-red text-xs font-extrabold">Mitra Restoran</span>
-                        </div>
                         <div>
                             <h3 class="text-2xl font-extrabold text-gofood-ink">Daftarkan Restoran Anda</h3>
                             <p class="text-sm text-gofood-muted mt-1.5 leading-relaxed">
@@ -526,22 +431,22 @@
                         </div>
                         <ul class="space-y-2 text-xs sm:text-sm text-gofood-ink font-medium">
                             <li class="flex items-center gap-2.5">
-                                <span class="w-5 h-5 rounded-full bg-red-50 text-gofood-red flex items-center justify-center text-xs font-extrabold">✓</span>
+                                <span class="w-5 h-5 rounded-full bg-red-50 text-gofood-green flex items-center justify-center text-xs font-extrabold">✓</span>
                                 <span>Kendali penuh status buka-tutup resto &amp; ketersediaan stok menu.</span>
                             </li>
                             <li class="flex items-center gap-2.5">
-                                <span class="w-5 h-5 rounded-full bg-red-50 text-gofood-red flex items-center justify-center text-xs font-extrabold">✓</span>
+                                <span class="w-5 h-5 rounded-full bg-red-50 text-gofood-green flex items-center justify-center text-xs font-extrabold">✓</span>
                                 <span>Notifikasi pesanan real-time dan kurir otomatis menjemput.</span>
                             </li>
                             <li class="flex items-center gap-2.5">
-                                <span class="w-5 h-5 rounded-full bg-red-50 text-gofood-red flex items-center justify-center text-xs font-extrabold">✓</span>
+                                <span class="w-5 h-5 rounded-full bg-red-50 text-gofood-green flex items-center justify-center text-xs font-extrabold">✓</span>
                                 <span>Settlement penjualan otomatis ke dompet mitra setelah pesanan selesai.</span>
                             </li>
                         </ul>
                     </div>
                     <button type="button"
                             @click="selectPartnerRole('merchant')"
-                            class="w-full py-3.5 px-6 rounded-full bg-gofood-red hover:bg-[#D11D2C] text-white font-extrabold text-sm shadow-xs transition cursor-pointer">
+                            class="w-full py-3.5 px-6 rounded-full bg-gofood-green hover:bg-gofood-green-dark text-white font-extrabold text-sm shadow-xs transition cursor-pointer">
                         Daftar Sebagai Mitra Restoran
                     </button>
                 </div>
@@ -552,9 +457,6 @@
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
                     {{-- Left Info Column --}}
                     <div class="lg:col-span-5 space-y-5">
-                        <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-bold text-[#86EFAC]">
-                            <span>Formulir Resmi Kemitraan</span>
-                        </span>
                         <h3 class="text-2xl sm:text-3xl font-extrabold leading-tight"
                             x-text="partnerRole === 'courier' ? 'Formulir Pendaftaran Mitra Kurir' : 'Formulir Pendaftaran Mitra Restoran'">
                         </h3>
