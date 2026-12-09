@@ -1,4 +1,4 @@
-# AntarRasa — Aplikasi Web Food Delivery (Laravel & PBO)
+# AntarRasa — Aplikasi Web Food Delivery
 
 **AntarRasa** adalah aplikasi web pesan-antar makanan (*food delivery*) berbasis **Laravel** dan **Pemrograman Berorientasi Objek (PBO)** yang menghubungkan 4 peran (**Pelanggan**, **Mitra Restoran**, **Kurir**, dan **Admin**) dengan dompet *escrow* **AntarPay**, pelacakan *real-time* via **SSE**, peta interaktif **Leaflet**, dan keamanan *webhook* **HMAC-SHA256**.
 
