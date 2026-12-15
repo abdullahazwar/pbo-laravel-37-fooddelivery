@@ -29,8 +29,6 @@ class BlogController extends Controller
         $articles = [
             [
                 'id' => 'umkm-kuliner',
-                'category' => 'Mitra Restoran',
-                'badge_class' => 'bg-red-50 text-gofood-red',
                 'date' => '10 Desember 2026',
                 'read_time' => '4 menit baca',
                 'title' => 'Cara Mitra Restoran Naikkan Pesanan Harian Lewat Pengaturan Menu & Jam Buka',

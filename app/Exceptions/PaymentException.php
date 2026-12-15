@@ -2,4 +2,4 @@
 
 namespace App\Exceptions;
 
-final class PaymentException extends OrderException {}
+class PaymentException extends OrderException {}

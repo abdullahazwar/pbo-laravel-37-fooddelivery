@@ -9,6 +9,7 @@ use App\Domain\Payment\CashOnDeliveryPayment;
 use App\Domain\Payment\PaymentGatewayPayment;
 use App\Domain\Payment\PaymentMethodFactory;
 use App\Domain\Payment\WalletEscrowPayment;
+use App\Exceptions\InsufficientBalanceException;
 use App\Exceptions\InvalidOrderTransitionException;
 use App\Exceptions\OrderException;
 use App\Exceptions\PaymentException;
@@ -92,6 +93,14 @@ class FoodDeliveryDomainTest extends TestCase
         $this->assertTrue($qris->canBeMarkedPaidByGateway());
         $this->assertFalse($wallet->canBeMarkedPaidByGateway());
 
+        $this->assertFalse($cod->usesInstantWalletEscrow());
+        $this->assertFalse($qris->usesInstantWalletEscrow());
+        $this->assertTrue($wallet->usesInstantWalletEscrow());
+
+        $this->assertSame(Order::ESCROW_COD_PENDING, $cod->initialEscrowStatus());
+        $this->assertSame(Order::ESCROW_PENDING, $qris->initialEscrowStatus());
+        $this->assertSame(Order::ESCROW_PENDING, $wallet->initialEscrowStatus());
+
         $qris->validateAmount(500000);
         $cod->validateAmount(150000);
 
@@ -124,5 +133,14 @@ class FoodDeliveryDomainTest extends TestCase
         $calculator = new DistanceBasedFeeCalculator;
         $this->expectException(InvalidArgumentException::class);
         $calculator->setBaseFee(-1000);
+    }
+
+    public function test_insufficient_balance_exception_inherits_payment_and_order_exceptions(): void
+    {
+        $exception = new InsufficientBalanceException('Saldo tidak cukup');
+
+        $this->assertInstanceOf(PaymentException::class, $exception);
+        $this->assertInstanceOf(OrderException::class, $exception);
+        $this->assertSame('Saldo tidak cukup', $exception->getMessage());
     }
 }

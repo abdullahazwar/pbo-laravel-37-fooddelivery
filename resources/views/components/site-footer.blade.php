@@ -9,14 +9,6 @@
                      class="w-10 h-10 rounded-full object-cover bg-white p-0.5 shrink-0 shadow-xs">
                 <span class="font-extrabold text-2xl tracking-tight">antar<span class="text-[#FF6B1A]">rasa</span></span>
             </a>
-
-            <a href="{{ route('blog.index') }}"
-               class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 hover:bg-gofood-green text-xs font-extrabold text-white transition w-fit">
-                <span>Kunjungi Blog &amp; Portal Mitra</span>
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
-                </svg>
-            </a>
         </div>
 
         {{-- Gojek-Style Multi-Column Navigation & Partner Invitations --}}
@@ -37,14 +29,12 @@
                         <a href="{{ route('blog.index', ['daftar' => 'kurir']) }}#gabung-mitra"
                            class="hover:text-[#4ADE80] transition inline-flex items-center gap-1.5">
                             <span>Mitra Kurir</span>
-                            <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-gofood-green/25 text-[#86EFAC] font-bold">Gabung</span>
                         </a>
                     </li>
                     <li>
                         <a href="{{ route('blog.index', ['daftar' => 'mitra']) }}#gabung-mitra"
                            class="hover:text-[#FCA5A5] transition inline-flex items-center gap-1.5">
                             <span>Mitra Restoran</span>
-                            <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-gofood-red/25 text-[#FCA5A5] font-bold">Daftar</span>
                         </a>
                     </li>
                     <li>
@@ -94,7 +84,7 @@
 
                 <div class="space-y-2">
                     <h3 class="font-extrabold text-white">Pembayaran Didukung</h3>
-                    <p class="text-xs text-white/65 leading-relaxed">QRIS • Virtual Account • AntarPay • COD</p>
+                    <p class="text-xs text-white/65 leading-relaxed">QRIS<br>Virtual Account<br>AntarPay<br>COD</p>
                 </div>
             </div>
         </div>
@@ -126,7 +116,7 @@
             </div>
 
             <p class="text-xs text-white/55">
-                © {{ date('Y') }} AntarRasa | Layanan Pesan-Antar Makanan untuk Pelanggan, Mitra Restoran, dan Kurir.
+                © {{ date('Y') }} AntarRasa<br>Layanan Pesan-Antar Makanan untuk Pelanggan, Mitra Restoran, dan Kurir.
             </p>
         </div>
     </div>

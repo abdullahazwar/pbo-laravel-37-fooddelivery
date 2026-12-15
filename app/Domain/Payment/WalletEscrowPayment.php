@@ -17,6 +17,11 @@ class WalletEscrowPayment extends AbstractPaymentMethod
         return false;
     }
 
+    public function usesInstantWalletEscrow(): bool
+    {
+        return true;
+    }
+
     public function onOrderCancelled(Order $order): void
     {
         if ($order->payment?->status === Payment::STATUS_PAID) {

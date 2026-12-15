@@ -22,6 +22,16 @@ abstract class AbstractPaymentMethod implements PaymentMethodInterface
 
     abstract public function canBeMarkedPaidByGateway(): bool;
 
+    public function usesInstantWalletEscrow(): bool
+    {
+        return false;
+    }
+
+    public function initialEscrowStatus(): string
+    {
+        return Order::ESCROW_PENDING;
+    }
+
     public function validateAmount(int $total): void
     {
         // Default: no maximum amount limit

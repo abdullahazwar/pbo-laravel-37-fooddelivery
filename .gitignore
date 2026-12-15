@@ -1,7 +1,6 @@
 *.log
 .DS_Store
 .env
-.env.example
 .env.backup
 .env.production
 .phpactor.json
@@ -26,3 +25,16 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+.agyignore
+*.pem
+*.key
+/database/*.sqlite
+/database/*.sqlite-journal
+/public/storage
+/storage/*.key
+/storage/logs/*.log
+/storage/framework/cache/*
+/storage/framework/sessions/*
+/storage/framework/testing/*
+/storage/framework/views/*
+/bootstrap/cache/*.php

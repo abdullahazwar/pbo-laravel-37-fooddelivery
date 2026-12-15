@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Blog & Portal Mitra Kurir / Restoran — AntarRasa')
+@section('title', 'Blog— AntarRasa')
 
 @section('customHeader')
 <header class="sticky top-0 z-40 bg-[#101820] text-white border-b border-white/10 shadow-sm"
@@ -44,7 +44,6 @@
                     <div class="rounded-2xl bg-[#18222C] border border-white/10 shadow-2xl p-2 space-y-1">
                         <a href="{{ route('partner.register', ['role' => 'courier']) }}"
                            class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-white/10 transition group">
-                            <span class="w-8 h-8 rounded-xl bg-gofood-green/20 text-[#86EFAC] flex items-center justify-center text-sm shrink-0">🛵</span>
                             <div>
                                 <p class="text-xs font-extrabold text-white group-hover:text-[#86EFAC]">Mitra Kurir</p>
                                 <p class="text-[11px] text-white/60">Daftar jadi pengantar</p>
@@ -52,7 +51,6 @@
                         </a>
                         <a href="{{ route('partner.register', ['role' => 'merchant']) }}"
                            class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-white/10 transition group">
-                            <span class="w-8 h-8 rounded-xl bg-gofood-red/20 text-[#FCA5A5] flex items-center justify-center text-sm shrink-0">🏪</span>
                             <div>
                                 <p class="text-xs font-extrabold text-white group-hover:text-[#FCA5A5]">Mitra Restoran</p>
                                 <p class="text-[11px] text-white/60">Daftarkan usaha kuliner</p>
@@ -99,11 +97,6 @@
                     </div>
                 </div>
             </div>
-
-            <a href="{{ route('home') }}#katalog-resto"
-               class="px-3.5 py-2 rounded-full text-white/85 hover:text-white hover:bg-white/10 transition">
-                Katalog
-            </a>
 
             <a href="#artikel-blog"
                class="px-3.5 py-2 rounded-full text-white bg-white/10 hover:bg-gofood-green transition">
@@ -246,40 +239,11 @@
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
                 <div class="lg:col-span-7 space-y-5">
                     <h1 class="text-3xl sm:text-5xl lg:text-[52px] font-extrabold tracking-tight leading-[1.1]">
-                        Solusi kuliner harian &amp; peluang tumbuh untuk
+                        Solusi kuliner harian <br>Peluang tumbuh untuk
                         <span>Mitra Kurir</span> dan
-                        <span>Mitra Restoran</span>.
+                        <span>Mitra Restoran</span>
                     </h1>
-                    <p class="text-sm sm:text-base text-white/80 max-w-2xl leading-relaxed font-medium">
-                        Layaknya ekosistem pesan antar modern, AntarRasa menghubungkan pelanggan lapar dengan ratusan menu pilihan lokal, dukungan pembayaran digital hingga COD, serta sistem pengantaran transparan bagi mitra.
-                    </p>
                 </div>
-            </div>
-        </div>
-    </section>
-
-    {{-- 2. GoFood Signature Overlapping Stats Strip --}}
-    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-12 relative z-20">
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="bg-white rounded-3xl border border-[#EAEAEA] shadow-lg p-5 sm:p-6">
-                <p class="mt-3 text-2xl sm:text-3xl font-extrabold text-gofood-ink">{{ $stats['restaurants'] }}+</p>
-                <p class="text-xs sm:text-sm font-bold text-gofood-ink mt-0.5">Restoran Terverifikasi</p>
-                <p class="text-[11px] text-gofood-muted mt-1">Mitra kuliner lokal siap melayani pesanan harian.</p>
-            </div>
-            <div class="bg-white rounded-3xl border border-[#EAEAEA] shadow-lg p-5 sm:p-6">
-                <p class="mt-3 text-2xl sm:text-3xl font-extrabold text-gofood-ink">{{ $stats['menus'] }}+</p>
-                <p class="text-xs sm:text-sm font-bold text-gofood-ink mt-0.5">Pilihan Menu Tersedia</p>
-                <p class="text-[11px] text-gofood-muted mt-1">Tersebar di {{ $stats['categories'] }} kategori masakan favorit.</p>
-            </div>
-            <div class="bg-white rounded-3xl border border-[#EAEAEA] shadow-lg p-5 sm:p-6">
-                <p class="mt-3 text-2xl sm:text-3xl font-extrabold text-gofood-ink">{{ $stats['couriers'] }}+</p>
-                <p class="text-xs sm:text-sm font-bold text-gofood-ink mt-0.5">Mitra Kurir Aktif</p>
-                <p class="text-[11px] text-gofood-muted mt-1">Dilengkapi pemetaan rute &amp; pelacakan GPS langsung.</p>
-            </div>
-            <div class="bg-white rounded-3xl border border-[#EAEAEA] shadow-lg p-5 sm:p-6">
-                <p class="mt-3 text-2xl sm:text-3xl font-extrabold text-gofood-ink">100%</p>
-                <p class="text-xs sm:text-sm font-bold text-gofood-ink mt-0.5">Transaksi Terlindungi</p>
-                <p class="text-[11px] text-gofood-muted mt-1">Mendukung AntarPay, QRIS, Virtual Account, &amp; COD.</p>
             </div>
         </div>
     </section>
@@ -428,15 +392,15 @@
                         </div>
                         <ul class="space-y-2 text-xs sm:text-sm text-gofood-ink font-medium">
                             <li class="flex items-center gap-2.5">
-                                <span class="w-5 h-5 rounded-full bg-red-50 text-gofood-green flex items-center justify-center text-xs font-extrabold">✓</span>
+                                <span class="w-5 h-5 rounded-full bg-green-50 text-gofood-green flex items-center justify-center text-xs font-extrabold">✓</span>
                                 <span>Kendali penuh status buka-tutup resto &amp; ketersediaan stok menu.</span>
                             </li>
                             <li class="flex items-center gap-2.5">
-                                <span class="w-5 h-5 rounded-full bg-red-50 text-gofood-green flex items-center justify-center text-xs font-extrabold">✓</span>
+                                <span class="w-5 h-5 rounded-full bg-green-50 text-gofood-green flex items-center justify-center text-xs font-extrabold">✓</span>
                                 <span>Notifikasi pesanan real-time dan kurir otomatis menjemput.</span>
                             </li>
                             <li class="flex items-center gap-2.5">
-                                <span class="w-5 h-5 rounded-full bg-red-50 text-gofood-green flex items-center justify-center text-xs font-extrabold">✓</span>
+                                <span class="w-5 h-5 rounded-full bg-green-50 text-gofood-green flex items-center justify-center text-xs font-extrabold">✓</span>
                                 <span>Settlement penjualan otomatis ke dompet mitra setelah pesanan selesai.</span>
                             </li>
                         </ul>
@@ -453,16 +417,10 @@
         <section id="artikel-blog" class="scroll-mt-24 space-y-8">
             <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                 <div>
-                    <span class="inline-flex items-center px-3 py-1 rounded-full bg-[#E8F5E9] text-gofood-green-dark text-xs font-extrabold">
-                        Blog AntarRasa
-                    </span>
                     <h2 class="mt-3 text-2xl sm:text-4xl font-extrabold text-gofood-ink tracking-tight">
-                        Cerita, tips kuliner, dan kabar mitra
+                    Cerita, tips kuliner, dan kabar mitra
                     </h2>
                 </div>
-                <p class="text-xs sm:text-sm text-gofood-muted max-w-md">
-                    Inspirasi bagi pelaku usaha kuliner, panduan mitra kurir, hingga tips bertransaksi hemat di AntarRasa.
-                </p>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -472,12 +430,9 @@
                             <img src="{{ $article['image'] }}"
                                  alt="{{ $article['title'] }}"
                                  class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
-                            <span class="absolute top-3 left-3 px-3 py-1 rounded-full text-[11px] font-extrabold {{ $article['badge_class'] }} shadow-xs">
-                                {{ $article['category'] }}
-                            </span>
                         </div>
                         <div class="p-6 flex-1 flex flex-col">
-                            <p class="text-[11px] font-bold text-gofood-muted">{{ $article['date'] }} • {{ $article['read_time'] }}</p>
+                            <p class="text-[11px] font-bold text-gofood-muted">{{ $article['date'] }}</p>
                             <h3 class="mt-2 text-lg font-extrabold text-gofood-ink group-hover:text-gofood-green transition leading-snug">
                                 {{ $article['title'] }}
                             </h3>
@@ -562,10 +517,6 @@
                         </button>
                     </div>
                     <div class="p-6 sm:p-8 space-y-4">
-                        <div class="flex items-center gap-2 text-xs font-bold text-gofood-muted">
-                            <span class="px-2.5 py-0.5 rounded-full bg-[#E8F5E9] text-gofood-green-dark font-extrabold" x-text="activeArticle.category"></span>
-                            <span x-text="`${activeArticle.date} • ${activeArticle.read_time}`"></span>
-                        </div>
                         <h3 class="text-xl sm:text-2xl font-extrabold text-gofood-ink leading-snug" x-text="activeArticle.title"></h3>
                         <div class="space-y-3 text-sm text-[#4A4A4A] leading-relaxed">
                             <template x-for="(paragraph, idx) in activeArticle.body" :key="idx">
@@ -575,9 +526,9 @@
                         <div class="pt-4 border-t border-[#F2F2F2] flex flex-wrap items-center justify-between gap-3">
                             <a :href="activeArticle.category === 'Mitra Restoran' ? @js(route('partner.register', ['role' => 'merchant'])) : @js(route('partner.register', ['role' => 'courier']))"
                                class="px-5 py-2.5 rounded-full bg-gofood-green hover:bg-gofood-green-dark text-white text-xs font-extrabold transition">
-                                Gabung Bersama AntarRasa →
+                                Gabung
                             </a>
-                            <button type="button" @click="activeArticle = null" class="px-4 py-2 rounded-full text-xs font-bold text-gofood-muted hover:bg-[#F7F7F7] cursor-pointer">
+                            <button type="button" @click="activeArticle = null" class="px-4 py-2 rounded-full text-xs font-bold text-gofood-muted hover:bg-[#f1eaea] cursor-pointer">
                                 Tutup
                             </button>
                         </div>

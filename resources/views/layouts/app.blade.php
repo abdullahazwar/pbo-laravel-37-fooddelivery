@@ -56,22 +56,6 @@
                      class="h-11 sm:h-12 w-auto object-contain">
             </a>
 
-            @if($showHeaderLocation)
-                {{-- Center: Compact Location Selector Pill --}}
-                <button type="button"
-                        @click="locationModalOpen = true"
-                        class="flex-1 max-w-md flex items-center gap-2.5 px-4 py-2 rounded-full bg-[#F7F7F7] hover:bg-[#EFEFEF] border border-[#E8E8E8] transition text-left min-w-0">
-                    <span class="text-gofood-red shrink-0">
-                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"/></svg>
-                    </span>
-                    <div class="truncate text-xs sm:text-sm">
-                        <span class="text-gofood-muted hidden md:inline">Lokasimu: </span>
-                        <span class="font-bold text-gofood-ink" x-text="location.address"></span>
-                    </div>
-                    <svg class="w-4 h-4 text-gofood-muted shrink-0 ml-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                </button>
-            @endif
-
             {{-- Right: Auth/User Controls --}}
             <div class="flex items-center gap-2 sm:gap-3 shrink-0">
                 @auth

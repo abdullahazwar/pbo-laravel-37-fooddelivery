@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Domain\Order\OrderStateMachine;
 use App\Domain\Payment\CashOnDeliveryPayment;
+use App\Domain\Payment\PaymentMethodFactory;
 use App\Exceptions\OrderException;
 use App\Http\Controllers\Concerns\StreamsServerSentEvents;
 use App\Interfaces\WalletLedgerInterface;
@@ -120,7 +121,10 @@ class OrderController extends Controller
         $distanceKm = $restaurant->distanceKmFrom((float) $loc['lat'], (float) $loc['lng']);
         $deliveryFee = $restaurant->estimateDeliveryFee($distanceKm);
         $serviceFee = $this->orderService->getServiceFee();
-        $codMaxAmount = (new CashOnDeliveryPayment('cod'))->getMaxAmount();
+        $codMethod = PaymentMethodFactory::make('cod');
+        $codMaxAmount = $codMethod instanceof CashOnDeliveryPayment
+            ? $codMethod->getMaxAmount()
+            : Payment::COD_MAX_AMOUNT;
 
         $voucherCode = $request->query('voucher_code', $cart['voucher_code'] ?? null);
         $voucherPreview = $this->orderService->previewVoucher($voucherCode, $subtotal);

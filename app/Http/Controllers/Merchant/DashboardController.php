@@ -126,11 +126,15 @@ class DashboardController extends Controller
         abort_unless($restaurant, 404);
 
         if ($restaurant->is_open && $request->boolean('emergency_close')) {
-            $cancelled = $this->orderService->merchantEmergencyClose(
-                $restaurant,
-                $request->user(),
-                'Restoran tutup mendadak — dana dikembalikan otomatis.'
-            );
+            try {
+                $cancelled = $this->orderService->merchantEmergencyClose(
+                    $restaurant,
+                    $request->user(),
+                    'Restoran tutup mendadak — dana dikembalikan otomatis.'
+                );
+            } catch (OrderException $e) {
+                return back()->with('error', $e->getMessage());
+            }
 
             return back()->with('success', "Restoran ditutup darurat. {$cancelled} antrean pesanan baru dibatalkan & di-refund otomatis.");
         }

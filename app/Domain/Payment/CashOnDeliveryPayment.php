@@ -25,6 +25,11 @@ class CashOnDeliveryPayment extends AbstractPaymentMethod
         return false;
     }
 
+    public function initialEscrowStatus(): string
+    {
+        return Order::ESCROW_COD_PENDING;
+    }
+
     public function validateAmount(int $total): void
     {
         if ($total > self::MAX_AMOUNT) {

@@ -8,11 +8,19 @@ use InvalidArgumentException;
 
 class DistanceBasedFeeCalculator implements DeliveryFeeCalculatorInterface
 {
+    /** @var array<string, int> */
+    private array $estimateCache = [];
+
     public function __construct(
         private int $baseFee = 4000,
         private int $perKmFee = 2500,
         private float $maxRadiusKm = 15.0,
     ) {}
+
+    public function __destruct()
+    {
+        $this->estimateCache = [];
+    }
 
     public function getBaseFee(): int
     {
@@ -26,6 +34,7 @@ class DistanceBasedFeeCalculator implements DeliveryFeeCalculatorInterface
         }
 
         $this->baseFee = $fee;
+        $this->estimateCache = [];
     }
 
     public function getPerKmFee(): int
@@ -40,6 +49,7 @@ class DistanceBasedFeeCalculator implements DeliveryFeeCalculatorInterface
         }
 
         $this->perKmFee = $fee;
+        $this->estimateCache = [];
     }
 
     public function getMaxRadiusKm(): float
@@ -54,6 +64,7 @@ class DistanceBasedFeeCalculator implements DeliveryFeeCalculatorInterface
         }
 
         $this->maxRadiusKm = $radiusKm;
+        $this->estimateCache = [];
     }
 
     public function calculate(float $distanceKm): int
@@ -67,9 +78,14 @@ class DistanceBasedFeeCalculator implements DeliveryFeeCalculatorInterface
 
     public function estimate(float $distanceKm): int
     {
+        $cacheKey = number_format($distanceKm, 4, '.', '');
+        if (isset($this->estimateCache[$cacheKey])) {
+            return $this->estimateCache[$cacheKey];
+        }
+
         $extraCost = round(max(0.0, $distanceKm - 1.0) * $this->perKmFee, 4);
         $fee = $this->baseFee + (int) ceil($extraCost);
 
-        return (int) (ceil($fee / 1000) * 1000);
+        return $this->estimateCache[$cacheKey] = (int) (ceil($fee / 1000) * 1000);
     }
 }

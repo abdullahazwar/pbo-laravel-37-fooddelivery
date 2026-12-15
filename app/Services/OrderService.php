@@ -215,7 +215,7 @@ class OrderService
                 'total_price' => $totalPrice,
                 'merchant_commission' => $merchantCommission,
                 'driver_commission' => $driverCommission,
-                'escrow_status' => $paymentMethod->getCode() === 'cod' ? Order::ESCROW_COD_PENDING : Order::ESCROW_PENDING,
+                'escrow_status' => $paymentMethod->initialEscrowStatus(),
                 'merchant_deadline_at' => $initialStatus === Order::STATUS_WAITING_MERCHANT
                     ? now()->addSeconds($merchantTimeoutSec)
                     : null,
@@ -252,8 +252,8 @@ class OrderService
                 "Order dibuat dengan metode pembayaran {$paymentMethod->getCode()}."
             );
 
-            // Instant wallet escrow deduction & state progression for AntarPay
-            if ($paymentMethod->getCode() === 'antarpay') {
+            // Instant wallet escrow deduction & state progression for wallet payment methods
+            if ($paymentMethod->usesInstantWalletEscrow()) {
                 $this->walletService->holdEscrowFromWallet($order, $customer);
                 $payment->update([
                     'status' => Payment::STATUS_PAID,

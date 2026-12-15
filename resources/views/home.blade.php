@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Cicipin macam-macam resto paling top — AntarRasa')
+@section('title', 'Cicipin macam-macam resto paling top')
 
 @section('content')
 <div x-data="homepageCatalog({
@@ -25,12 +25,6 @@
 
             <div class="relative max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-10 pb-24 sm:pb-28">
                 <div class="max-w-2xl space-y-3">
-                    <h1 class="text-3xl sm:text-5xl font-extrabold text-white tracking-tight leading-[1.12]">
-                        Cicipin macam-macam resto paling top
-                    </h1>
-                    <p class="text-white/90 text-sm sm:text-base font-medium max-w-xl">
-                        Dari ayam geprek, kopi susu, hingga nasi padang favorit—pesan cepat, bayar QRIS atau COD, dan lacak kurir secara langsung.
-                    </p>
                 </div>
             </div>
         </div>
@@ -113,7 +107,7 @@
                 </div>
                 <a href="{{ route('orders.show', $activeOrder) }}"
                    class="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-gofood-green hover:bg-gofood-green-dark text-white text-sm font-extrabold transition shrink-0">
-                    Lacak Pesanan →
+                    Lacak Pesanan
                 </a>
             </div>
         @endif
@@ -271,7 +265,6 @@
                     <div class="flex items-center gap-2">
                         <h2 class="text-xl sm:text-2xl font-extrabold text-gofood-ink">Rekomendasi menu untuk kamu</h2>
                     </div>
-                    <p class="text-xs sm:text-sm text-gofood-muted mt-0.5">Otomatis diperbarui saat ada mitra baru atau menu terbaru</p>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
                     <button type="button" @click="scrollRecommended(-1)" aria-label="Gulir rekomendasi menu ke kiri"
@@ -444,14 +437,10 @@
                                   class="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-gofood-ink/85 text-white text-[11px] font-extrabold">
                                 Tutup
                             </span>
-                            <span x-show="resto.is_open && Number(resto.rating) >= 4.8"
-                                  class="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-gofood-red text-white text-[11px] font-extrabold shadow-xs">
-                                Resto Top
-                            </span>
 
                             {{-- Bottom-left Frosted ETA & Distance Pill --}}
                             <span class="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-black/70 backdrop-blur-xs text-white text-[11px] font-bold"
-                                  x-text="`${resto.estimate_time} • ${resto.distance_km} km`">
+                                  x-html="`${resto.estimate_time} <br> ${resto.distance_km} km`">
                             </span>
                         </div>
 
@@ -459,7 +448,7 @@
                         <div class="p-4 flex-1 flex flex-col">
                             <h3 class="font-extrabold text-[15px] text-gofood-ink truncate group-hover:text-gofood-green transition"
                                 x-text="resto.name"></h3>
-                            <p class="text-xs text-gofood-muted mt-0.5 truncate" x-text="`${resto.category} • ${resto.address}`"></p>
+                            <p class="text-xs text-gofood-muted mt-0.5" x-html="`${resto.category}  <br> ${resto.address}`"></p>
 
                             {{-- Matched Menu Pills on Live Search --}}
                             <div x-show="resto.matched_menus && resto.matched_menus.length > 0" class="mt-2.5 flex flex-wrap gap-1">

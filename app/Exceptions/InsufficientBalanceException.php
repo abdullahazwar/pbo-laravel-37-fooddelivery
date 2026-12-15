@@ -2,4 +2,4 @@
 
 namespace App\Exceptions;
 
-class InsufficientBalanceException extends PaymentException {}
+final class InsufficientBalanceException extends PaymentException {}

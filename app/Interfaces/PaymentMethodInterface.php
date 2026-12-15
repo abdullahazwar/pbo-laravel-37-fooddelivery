@@ -17,4 +17,8 @@ interface PaymentMethodInterface
     public function onOrderCancelled(Order $order): void;
 
     public function canBeMarkedPaidByGateway(): bool;
+
+    public function usesInstantWalletEscrow(): bool;
+
+    public function initialEscrowStatus(): string;
 }

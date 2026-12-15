@@ -367,7 +367,7 @@ class DashboardController extends Controller
                 $validated['decision'],
                 $validated['admin_note']
             );
-        } catch (OrderException $e) {
+        } catch (OrderException|InvalidArgumentException $e) {
             return back()->with('error', $e->getMessage());
         }
 
