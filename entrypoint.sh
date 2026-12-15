@@ -21,6 +21,14 @@ mkdir -p \
     /var/www/html/storage/logs \
     /var/www/html/bootstrap/cache
 
+# 1b. Sync migrations, seeders, and factories when a Railway Volume is mounted on /var/www/html/database
+if [ -d /opt/laravel-database ]; then
+    rm -rf /var/www/html/database/migrations /var/www/html/database/seeders /var/www/html/database/factories
+    cp -a /opt/laravel-database/migrations /var/www/html/database/migrations
+    cp -a /opt/laravel-database/seeders /var/www/html/database/seeders
+    cp -a /opt/laravel-database/factories /var/www/html/database/factories
+fi
+
 # 2. Ensure SQLite database file exists inside mounted volume
 if [ "${DB_CONNECTION:-sqlite}" = "sqlite" ] && [ "$DB_FILE" != ":memory:" ]; then
     mkdir -p "$(dirname "$DB_FILE")"
@@ -47,12 +55,13 @@ if [ "${APP_ENV:-production}" = "production" ] && [ -z "${APP_KEY:-}" ]; then
     exit 1
 fi
 
-# 5. Ensure public/storage symlink exists
+# 5. Ensure public/storage symlink exists (run as root because /var/www/html/public is root-owned)
 if [ ! -L /var/www/html/public/storage ]; then
-    su -s /bin/sh www-data -c "php artisan storage:link --no-interaction" || true
+    rm -rf /var/www/html/public/storage
+    ln -sfn /var/www/html/storage/app/public /var/www/html/public/storage
 fi
 
-# 6. Run migrations, optional seeders, and Laravel caches as www-data
+# 6. Run migrations, optional/first-boot seeders, and Laravel caches as www-data
 echo "[entrypoint] Running database migrations..."
 su -s /bin/sh www-data -c "php artisan migrate --force --no-interaction"
 
@@ -62,6 +71,12 @@ if [ "${RUN_SEEDER:-false}" = "true" ]; then
 elif [ "${RUN_ADMIN_SEEDER:-false}" = "true" ]; then
     echo "[entrypoint] Running AdminSeeder..."
     su -s /bin/sh www-data -c "php artisan db:seed --class=AdminSeeder --force --no-interaction"
+elif [ -n "${ADMIN_EMAIL:-}" ] && [ -n "${ADMIN_PASSWORD:-}" ]; then
+    ADMIN_COUNT="$(su -s /bin/sh www-data -c "php -r 'require \"vendor/autoload.php\"; \$app = require \"bootstrap/app.php\"; \$app->make(Illuminate\\Contracts\\Console\\Kernel::class)->bootstrap(); echo App\\Models\\User::where(\"role\", \"admin\")->count();'" 2>/dev/null || echo "0")"
+    if [ "$ADMIN_COUNT" = "0" ]; then
+        echo "[entrypoint] No admin account found; bootstrapping AdminSeeder..."
+        su -s /bin/sh www-data -c "php artisan db:seed --class=AdminSeeder --force --no-interaction"
+    fi
 fi
 
 echo "[entrypoint] Caching Laravel config, routes, and views..."

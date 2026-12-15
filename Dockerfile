@@ -84,6 +84,12 @@ COPY entrypoint.sh /usr/local/bin/entrypoint.sh
 
 RUN sed -i 's/\r$//' /usr/local/bin/entrypoint.sh \
     && chmod +x /usr/local/bin/entrypoint.sh \
+    && mkdir -p /opt/laravel-database \
+    && cp -a /var/www/html/database/migrations /opt/laravel-database/migrations \
+    && cp -a /var/www/html/database/seeders /opt/laravel-database/seeders \
+    && cp -a /var/www/html/database/factories /opt/laravel-database/factories \
+    && rm -rf /var/www/html/public/storage \
+    && ln -sfn /var/www/html/storage/app/public /var/www/html/public/storage \
     && chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache /var/www/html/database
 
 ENV PORT=8080
