@@ -18,7 +18,7 @@ Artisan::command('inspire', function () {
 Artisan::command('app:verify-e2e', function (OrderService $orderService, DispatchService $dispatchService) {
     $this->info('=== VERIFIKASI END-TO-END EKOSISTEM 4 AKTOR ANTARRASA ===');
 
-    $admin = User::where('email', 'admin@foodapp.test')->firstOrFail();
+    $admin = User::where('role', User::ROLE_ADMIN)->firstOrFail();
     $user1 = User::where('email', 'pelanggan@foodapp.test')->firstOrFail();
     $user2 = User::where('email', 'pelanggan2@foodapp.test')->firstOrFail();
     $merchant = User::where('email', 'resto@foodapp.test')->firstOrFail();

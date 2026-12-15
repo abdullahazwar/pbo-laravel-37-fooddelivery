@@ -197,15 +197,25 @@ php artisan storage:link
 php artisan serve
 ```
 
-### Akun Demo Seeder
+### Akun Admin & Seeding
 
-| Peran              | Email                    | Kata Sandi |
-| ------------------ | ------------------------ | ---------- |
-| **Pelanggan**      | `pelanggan@foodapp.test` | `password` |
-| **Mitra Restoran** | `resto@foodapp.test`     | `password` |
-| **Kurir**          | `kurir@foodapp.test`     | `password` |
-| **Admin**          | `admin@foodapp.test`     | `password` |
+Kredensial admin **tidak di-hardcode** di repositori publik. Atur variabel berikut di `.env` (atau **Railway Variables**) sebelum menjalankan seeder:
+
+```env
+ADMIN_NAME="Admin Backoffice"
+ADMIN_EMAIL=admin@domain-anda.com
+ADMIN_PASSWORD=kata-sandi-kuat-anda
+# Opsional untuk pengujian lokal (kosongkan di produksi):
+DEMO_USER_PASSWORD=
+```
 
 ```bash
+# Seed khusus akun Admin (aman untuk produksi)
+php artisan db:seed --class=AdminSeeder --force
+
+# Seed lengkap (termasuk resto, menu, voucher & akun demo)
+php artisan db:seed --force
+
+# Jalankan test
 php artisan test
 ```

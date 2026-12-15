@@ -7,6 +7,7 @@ use App\Interfaces\DeliveryFeeCalculatorInterface;
 use App\Interfaces\WalletLedgerInterface;
 use App\Services\EscrowWalletService;
 use App\Services\PlatformConfigService;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -36,6 +37,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        if ($this->app->isProduction() && str_starts_with((string) config('app.url'), 'https://')) {
+            URL::forceScheme('https');
+        }
     }
 }

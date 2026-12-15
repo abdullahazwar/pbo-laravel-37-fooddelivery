@@ -1,8 +1,52 @@
-*.log
-.DS_Store
+# Environment & Secrets
 .env
-.env.backup
-.env.production
+.env.*
+!.env.example
+*.pem
+*.key
+/auth.json
+/storage/*.key
+
+# Local MCP Configurations (never commit tokens/local paths)
+.mcp.json
+mcp_config.json
+.cursor/mcp.json
+.vscode/mcp.json
+!.mcp.json.example
+
+# SQLite Databases & WAL/SHM Journals
+database/*.sqlite
+database/*.sqlite-wal
+database/*.sqlite-shm
+database/*.sqlite-journal
+/database/*.sqlite
+/database/*.sqlite-wal
+/database/*.sqlite-shm
+/database/*.sqlite-journal
+
+# Dependencies & Frontend Build Artifacts
+/vendor
+/node_modules
+/public/build
+/public/hot
+/public/storage
+/public/fonts-manifest.dev.json
+
+# Logs, Cache & Runtime Storage
+*.log
+storage/logs/*.log
+/storage/logs/*.log
+/storage/pail
+/storage/framework/cache/*
+/storage/framework/sessions/*
+/storage/framework/testing/*
+/storage/framework/views/*
+/bootstrap/cache/*.php
+
+# IDE, OS & Test Caches
+.DS_Store
+Thumbs.db
+.agyignore
 .phpactor.json
 .phpunit.result.cache
 /.codex
@@ -12,29 +56,6 @@
 /.phpunit.cache
 /.vscode
 /.zed
-/auth.json
-/node_modules
-/public/build
-/public/fonts-manifest.dev.json
-/public/hot
-/public/storage
-/storage/*.key
-/storage/pail
-/vendor
 _ide_helper.php
 Homestead.json
 Homestead.yaml
-Thumbs.db
-.agyignore
-*.pem
-*.key
-/database/*.sqlite
-/database/*.sqlite-journal
-/public/storage
-/storage/*.key
-/storage/logs/*.log
-/storage/framework/cache/*
-/storage/framework/sessions/*
-/storage/framework/testing/*
-/storage/framework/views/*
-/bootstrap/cache/*.php

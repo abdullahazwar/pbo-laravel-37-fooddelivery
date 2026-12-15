@@ -34,5 +34,8 @@
         <env name="NIGHTWATCH_ENABLED" value="false"/>
         <env name="PAYMENT_WEBHOOK_SECRET" value="whsec_testing_antarrasa_secret_2026"/>
         <env name="PAYMENT_SIMULATION" value="false"/>
+        <env name="ADMIN_EMAIL" value="admin@foodapp.test"/>
+        <env name="ADMIN_PASSWORD" value="testing-admin-secret"/>
+        <env name="DEMO_USER_PASSWORD" value="password"/>
     </php>
 </phpunit>

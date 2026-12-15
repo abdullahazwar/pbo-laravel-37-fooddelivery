@@ -17,7 +17,15 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $password = Hash::make('password');
+        $demoPlainPassword = (string) config('admin.demo_user_password', '');
+        $demoPasswordHash = Hash::make($demoPlainPassword !== '' ? $demoPlainPassword : Str::random(40));
+
+        if ($demoPlainPassword === '' && ! app()->runningUnitTests()) {
+            $this->command?->warn(
+                'DEMO_USER_PASSWORD belum diatur. Akun demo non-admin menggunakan hash acak terkunci.'
+            );
+        }
+
         /** @var WalletLedgerInterface $walletService */
         $walletService = app(WalletLedgerInterface::class);
         /** @var PlatformConfigService $configService */
@@ -38,23 +46,8 @@ class DatabaseSeeder extends Seeder
             'driver_offer_timeout_sec' => 45,
         ]);
 
-        // 1. 1 Admin Account
-        $admin = User::updateOrCreate(
-            ['email' => 'admin@foodapp.test'],
-            [
-                'name' => 'Admin Backoffice',
-                'password' => $password,
-                'role' => User::ROLE_ADMIN,
-                'phone' => '081200000001',
-                'address' => 'Jl. Ahmad Yani No. 1, Pusat Kota',
-                'latitude' => -5.3971400,
-                'longitude' => 105.2667900,
-                'is_online' => true,
-                'is_verified' => true,
-                'is_suspended' => false,
-            ]
-        );
-        $walletService->getOrCreateUserWallet($admin);
+        // 1. Admin Account (dikelola via AdminSeeder dari environment variable ADMIN_EMAIL & ADMIN_PASSWORD)
+        $this->call(AdminSeeder::class);
 
         // 2. 2 User (Customer) Accounts with initial AntarPay Top-Up
         $customersData = [
@@ -83,7 +76,7 @@ class DatabaseSeeder extends Seeder
                 ['email' => $cData['email']],
                 [
                     'name' => $cData['name'],
-                    'password' => $password,
+                    'password' => $demoPasswordHash,
                     'role' => User::ROLE_CUSTOMER,
                     'phone' => $cData['phone'],
                     'address' => $cData['address'],
@@ -139,7 +132,7 @@ class DatabaseSeeder extends Seeder
                 ['email' => $dData['email']],
                 [
                     'name' => $dData['name'],
-                    'password' => $password,
+                    'password' => $demoPasswordHash,
                     'role' => User::ROLE_COURIER,
                     'phone' => $dData['phone'],
                     'address' => $dData['address'],
@@ -266,7 +259,7 @@ class DatabaseSeeder extends Seeder
                 ['email' => $data['owner_email']],
                 [
                     'name' => $data['owner_name'],
-                    'password' => $password,
+                    'password' => $demoPasswordHash,
                     'role' => User::ROLE_MERCHANT,
                     'phone' => $data['phone'],
                     'address' => $data['address'],
