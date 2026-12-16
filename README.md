@@ -219,3 +219,17 @@ php artisan db:seed --force
 # Jalankan test
 php artisan test
 ```
+
+---
+
+## Teknologi & Database
+
+- **PHP:** `^8.3` (runtime terpasang & Docker base image: **PHP 8.4** / `8.4.27`)
+- **Framework:** **Laravel 13** (`laravel/framework: ^13.17`, terpasang **v13.45.0**)
+- **Database:** **SQLite**
+- **Frontend & Real-Time:** Laravel Blade, Tailwind CSS v4 (`^4.0.0`), Vite (`^8.0.0`), Leaflet, dan Server-Sent Events (SSE)
+
+---
+
+- **Nama:** Abdullah Azwar Anas
+- **NIM:** 2025606601032
